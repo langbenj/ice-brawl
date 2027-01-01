@@ -30,25 +30,32 @@ function pose(S,dt){const v=S.st==='enter'&&S.wait>0?0:spd(S),st=S.st,el=(S.t0||
   if(S!==G.P){S.warn.visible=st==='wind';if(st==='wind')S.warn.scale.setScalar(.8+S.t/S.t0*1.1)}
   const rr={grab:1.75,camel:2.5*S.K.s,spin:2+S.K.s-1,sweep:1.35*S.K.s,axel:AXEL[S.lv||1].r,super:2.6}[st]||S.K.r;S.dbg.visible=T.boxes;S.dbg.position.set(S.x,.05,S.z);S.dbg.scale.setScalar(rr)}
 
-const cp=new THREE.Vector3(0,0,4),pv=new THREE.Vector3(),lk=new THREE.Vector3(),rp=new THREE.Vector3(),rl=new THREE.Vector3(0,.5,-2);let W=0,H=0,showK=0,evK=0,evX=0,evZ=4,wideK=.5;
+const pv=new THREE.Vector3(),lk=new THREE.Vector3(),rp=new THREE.Vector3(),rl=new THREE.Vector3(0,.5,-2);let W=0,H=0,evK=0;
+/* everything the camera does runs through soft springs: no value ever jumps. w is stiffness, higher is quicker */
+const sp=x=>({x,v:0}),ease=(s,to,w,dt)=>{const d=s.x-to,t=(s.v+w*d)*dt,e=Math.exp(-w*dt);s.v=(s.v-w*t)*e;return s.x=to+(d+t)*e};
+const DEG=Math.PI/180,C={x:sp(0),z:sp(4),d:sp(21),tilt:sp(52),yaw:sp(0),ev:sp(0),ex:sp(0),ez:sp(4),side:sp(1)};
 function size(){W=innerWidth;H=innerHeight;ren.setPixelRatio(Math.min(devicePixelRatio||1,2));ren.setSize(W,H,false);cam.aspect=W/H;cam.updateProjectionMatrix()}
 addEventListener('resize',size);size();
-function camera(dt){const P=G.P,CA=calm?0:T.cine;let tx=P.x+P.vx*.22,tz=P.z+P.vz*.22;const live=G.foes.filter(f=>!f.dead);if(live.length){let mx=0,mz=0,w=0;live.forEach(f=>{const q=(f.st==='wind'?2.5:1)/(3+hyp(f.x-P.x,f.z-P.z));mx+=(f.x-P.x)*q;mz+=(f.z-P.z)*q;w+=q});const k=(W>H?.25:.15)*(1+CA*.5);tx+=mx/w*k;tz+=mz/w*k}
-  const q=1-Math.exp(-dt*5);cp.x+=(tx-cp.x)*q;cp.z+=(tz-cp.z)*q;let D=W>H?21:clamp(13/cam.aspect,23,29),cx=cp.x,cz=cp.z,hi=.8,bk=.62;const D0=D;
-  /* breathe: closer when fighting slowly at close quarters, wider at speed or when rivals are far off */
-  const nd=live.length?Math.min(...live.map(f=>hyp(f.x-P.x,f.z-P.z))):6;
-  wideK+=(clamp(spd(P)/T.speed*.6+(nd-3)/16,0,1)-wideK)*(1-Math.exp(-dt*1.8));D*=1+CA*(wideK*.26-.14);
-  /* moments: snap in, pan to whoever it happened to, then ease back out */
-  EV.t-=dt;const want=EV.t>0&&EV.who?EV.p*CA:0;evK+=(want-evK)*(1-Math.exp(-dt*(want>evK?12:3)));
-  if(want>0){const r=evK<.1?1:1-Math.exp(-dt*10);evX+=(EV.who.x-evX)*r;evZ+=(EV.who.z-evZ)*r}
-  if(evK>.002){const e=Math.min(1,evK*.9);cx+=(evX-cx)*e;cz+=(evZ-cz)*e;D*=1-.4*Math.min(1.2,evK);hi-=.14*Math.min(1,evK);bk+=.1*Math.min(1,evK)}
-  /* never lose the player: zoom back out first, then slide the frame over */
-  {const mx=.3*cam.aspect,my=W>H?.3:.2,dx=P.x-cx,dz=P.z-cz;D=Math.max(D,Math.min(D0*1.1,Math.max(Math.abs(dx)/mx,Math.abs(dz)/my)));cx+=dx-clamp(dx,-mx*D,mx*D);cz+=dz-clamp(dz,-my*D,my*D)}
+function camera(dt){const P=G.P,CA=calm?0:T.cine,wide0=W>H,base=wide0?21:clamp(13/cam.aspect,23,29),v=spd(P);
+  let tx=P.x+P.vx*.3,tz=P.z+P.vz*.3,near=6;const live=G.foes.filter(f=>!f.dead);
+  if(live.length){let mx=0,mz=0,w=0;near=99;live.forEach(f=>{const d=hyp(f.x-P.x,f.z-P.z),q=(f.st==='wind'?1.6:1)/(3+d);near=Math.min(near,d);mx+=(f.x-P.x)*q;mz+=(f.z-P.z)*q;w+=q});const k=wide0?.3:.18;tx+=mx/w*k;tz+=mz/w*k}
+  /* slow changes of angle: swing round as the player crosses the ice, tip lower at speed, look down more in a scrum */
+  let d=base*(1+CA*(clamp(v/T.speed*.5+(near-3)/20,0,1)*.1-.03)),tilt=52+CA*(near<4?3:0)-CA*Math.min(v/T.speed,1.2)*7,yaw=CA*clamp(P.x/14,-1,1)*9;
   /* opponents arriving: pull back until both gates and the player are in frame */
-  G.show-=dt;showK+=((G.show>0&&!calm?1:0)-showK)*(1-Math.exp(-dt*5));
-  if(showK>.002){const z0=-PR-3,z1=Math.max(P.z+2.5,-2),d=clamp(Math.max((z1-z0)*1.2,Math.max(29,Math.abs(P.x)*2+5)/(.8*cam.aspect)),24,72);D+=(d-D)*showK;hi+=(.8-hi)*showK;bk+=(.62-bk)*showK;cx+=(P.x*.15-cx)*showK;cz+=((z0+z1)/2+(z1-z0)*.05-cz)*showK}G.shake*=Math.exp(-dt*9);const s=G.shake*T.shake*.6;
-  const lo=W>H?0:1.5; // on tall screens, lift the action above the thumbs
-  cam.position.set(cx+rnd(-s,s),D*hi+rnd(-s,s),cz+D*bk+lo);lk.set(cx+rnd(-s,s)*.3,.6,cz+lo);
+  G.show-=dt;const show=G.show>0&&!calm;if(show){const z0=-PR-3,z1=Math.max(P.z+2.5,-2);d=clamp(Math.max((z1-z0)*1.2,Math.max(29,Math.abs(P.x)*2+5)/(.8*cam.aspect)),24,72);tx=P.x*.15;tz=(z0+z1)/2+(z1-z0)*.05;tilt=52;yaw=0}
+  const cx0=ease(C.x,tx,show?4.5:7,dt),cz0=ease(C.z,tz,show?4.5:7,dt);let D=ease(C.d,d,show?4.5:1.6,dt);ease(C.tilt,tilt,show?4.5:1.5,dt);ease(C.yaw,yaw,show?4.5:1.3,dt);
+  /* moments: glide in and lean round to one side of whoever it happened to, then drift back */
+  EV.t-=dt;const on=EV.t>0&&EV.who&&!show;evK=ease(C.ev,on?EV.p*CA:0,on?4.5:1.9,dt);
+  if(on){if(evK<.05){C.ex=sp(EV.who.x);C.ez=sp(EV.who.z);C.side=sp(EV.side)}ease(C.ex,EV.who.x,5,dt);ease(C.ez,EV.who.z,5,dt);ease(C.side,EV.side,2,dt)}
+  let cx=cx0+(C.ex.x-cx0)*.45*Math.min(1,evK),cz=cz0+(C.ez.x-cz0)*.45*Math.min(1,evK);D*=1-.15*evK;
+  /* stay high enough near the front boards to see over the crowd */
+  const pit=Math.max(C.tilt.x-11*evK,36+Math.max(0,P.z-5)*1.2)*DEG,yw=(C.yaw.x+C.side.x*10*evK)*DEG,sy=Math.sin(yw),cy=Math.cos(yw);camYaw=yw;
+  /* keep the player in frame, measured along the turned view */
+  if(!show){const mx=.3*cam.aspect*D,my=(wide0?.3:.2)*D,dx=P.x-cx,dz=P.z-cz,r=dx*cy-dz*sy,f=dx*sy+dz*cy,r1=r-clamp(r,-mx,mx),f1=f-clamp(f,-my,my);cx+=r1*cy+f1*sy;cz+=f1*cy-r1*sy}
+  /* shake is a quick smooth wobble, not random jumps */
+  G.shake*=Math.exp(-dt*7);const s=G.shake*T.shake*.28,q=G.time*38,jx=Math.sin(q)*s,jy=Math.sin(q*1.27+1)*s;
+  const lo=wide0?0:1.5,R=D*1.012,h=R*Math.cos(pit); // on tall screens, lift the action above the thumbs
+  cam.position.set(cx+sy*h+jx,R*Math.sin(pit)+jy,cz+cy*h+lo);lk.set(cx+jx*.5,.6,cz+lo);
   /* wide establishing shot of the pit, then drop to the fight camera; steering skips it */
   const wide=ARk==='pit'&&!calm;if(G.mode==='play')G.intro=Math.max(0,G.intro-dt*(hyp(P.ix,P.iz)>.3?1.6:.5));else if(G.mode==='menu')G.intro=1;
   const k0=wide?clamp(G.intro*1.35,0,1):0,k=k0*k0*(3-2*k0);if(k>0){const f=clamp(1.6/cam.aspect,1,1.9);rp.set(Math.sin(G.time*.12)*3,15.5*f,29*f);cam.position.lerp(rp,k);lk.lerp(rl,k)}ringL.visible=k>.45;cam.lookAt(lk)}

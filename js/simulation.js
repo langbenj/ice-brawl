@@ -5,7 +5,7 @@ function tryGrab(S){let b=null,bd=9;for(const e of(S===G.P?G.foes:[G.P])){if(e.d
     const dx=e.x-S.x,dz=e.z-S.z,d=hyp(dx,dz);if(d<1.25+e.K.r&&d<bd&&Math.abs(angD(S.f,Math.atan2(dx,dz)))<1.3){b=e;bd=d}}
   if(!b)return;const w=(5+S.pow*.3)/Math.sqrt(b.K.mass);
   setS(S,'spiral',1.1+6.4/w);S.held=b;S.swA=Math.atan2(b.x-S.x,b.z-S.z);S.swW=w;S.swR=bd;S.let=false;S.aim=null;
-  setS(b,'held',9);b.hunt=false;b.vx=b.vz=0;S.hitS.add(b);snd(380,.25,.2);if(S===G.P){rumble(.5,120);cine(.45,S,1)}}
+  setS(b,'held',9);b.hunt=false;b.vx=b.vz=0;S.hitS.add(b);snd(380,.25,.2);if(S===G.P){rumble(.5,120);cine(.6,S,1.9)}}
 function swing(S,dt){const e=S.held,el=S.t0-S.t;S.swA+=S.swW*dt;S.swR+=(SWING+e.K.r-.5-S.swR)*Math.min(1,dt*9);S.f=S.swA;e.f=S.swA;
   e.x=S.x+Math.sin(S.swA)*S.swR;e.z=S.z+Math.cos(S.swA)*S.swR;
   /* near a wall or post, both slide inwards together */
@@ -17,7 +17,8 @@ function swing(S,dt){const e=S.held,el=S.t0-S.t;S.swA+=S.swW*dt;S.swR+=(SWING+e.
   /* let go on a button or after about a turn, waiting for the swing to line up with the aim */
   if(el>1.1)S.let=true;const aim=S.aim!=null?S.aim:hyp(S.ix,S.iz)>.3?Math.atan2(S.ix,S.iz):null;
   if(S.let&&(aim==null||Math.abs(angD(h,aim))<.14)||S.t<=.03){S.held=null;const sp=(10+S.pow*.6)/Math.pow(e.K.mass,.35);setS(S,'free',0);setS(e,'free',0);
-    hurt(e,6+S.pow*.4,tx,tz,1,{src:S,kind:'spiral',down:true});e.vx=tx*sp;e.vz=tz*sp;if(!e.dead)cine(.7,e,.9);snd(300,.3,.25)}}
+    hurt(e,6+S.pow*.4,tx,tz,1,{src:S,kind:'spiral',down:true});e.vx=tx*sp;e.vz=tz*sp;if(EV.t>0&&EV.who===S){EV.who=e;EV.t=1.1} // follow the throw
+    snd(300,.3,.25)}}
 function stepS(S,dt){
   const isP=S===G.P;S.t-=dt;S.cd-=dt;S.inv-=dt;S.flash-=dt;
   if(S.st==='enter'){S.g.visible=S.wait<=.3;S.wait-=dt;if(S.wait<=0){S.x+=S.vx*dt;S.z+=S.vz*dt; // skating out of the tunnel: no walls, can't be hit
@@ -49,7 +50,7 @@ function stepS(S,dt){
   if(S.st==='camel'){S.spin+=dt*15;if(el>.08)strike(S,2.5*S.K.s,9,(e,dx,dz)=>hurt(e,9+pow*.65,dx+S.vx*.08,dz+S.vz*.08,10+pow*.5,{src:S,kind:'camel',down:pow>9}));if(S.y<=0&&Math.random()<.4)burst(S.x,.1,S.z,1,4)}
   if(S.st==='spin'){S.spin+=dt*26;if(el>.06){strike(S,2+(S.K.s-1),9,(e,dx,dz)=>hurt(e,9+pow*.7,dx,dz,8+pow*.5,{src:S,kind:'spin',down:pow>10}))}if(Math.random()<.5)burst(S.x,.1,S.z,1,4)}
   if(S.st==='sweep'&&el>.05)strike(S,1.35*S.K.s,1.5,(e,dx,dz)=>hurt(e,7+pow*.6,S.vx*.6+dx,S.vz*.6+dz,5+pow*.3,{src:S,kind:'sweep',down:true,low:true}));
-  if(S.st==='axel'){const A=AXEL[S.lv||1];S.spin=A.turns*2*Math.PI*Math.min(1,el/.72);if(S.y<=0&&el>.1){const r=A.r;strike(S,r,9,(e,dx,dz)=>hurt(e,(13+pow*.85)*A.m,dx,dz,9+pow*.5,{src:S,kind:'axel',down:true}));shock(S.x,S.z,r,isP?ORANGE:0xd01f2e);if(S.lv===3)shock(S.x,S.z,r*.6,0xffffff);if(isP){pop(S.x,3.4,S.z,A.n);if(S.lv===3)cine(.5,S,.5)};burst(S.x,.1,S.z,8+S.lv*6,4+S.lv);G.shake=Math.max(G.shake,.35);snd(90,.3,.5);if(isP)rumble(.7,160);S.t=S.t0=S.hitS.size?.2:.34;S.st=S.hitS.size?'land':'wob';S.out=true}}
+  if(S.st==='axel'){const A=AXEL[S.lv||1];S.spin=A.turns*2*Math.PI*Math.min(1,el/.72);if(S.y<=0&&el>.1){const r=A.r;strike(S,r,9,(e,dx,dz)=>hurt(e,(13+pow*.85)*A.m,dx,dz,9+pow*.5,{src:S,kind:'axel',down:true}));shock(S.x,S.z,r,isP?ORANGE:0xd01f2e);if(S.lv===3)shock(S.x,S.z,r*.6,0xffffff);if(isP){pop(S.x,3.4,S.z,A.n)};burst(S.x,.1,S.z,8+S.lv*6,4+S.lv);G.shake=Math.max(G.shake,.35);snd(90,.3,.5);if(isP)rumble(.7,160);S.t=S.t0=S.hitS.size?.2:.34;S.st=S.hitS.size?'land':'wob';S.out=true}}
   else if(S.out){if(S.st==='land'||S.st==='wob')S.spin=Math.PI*clamp(S.t/S.t0,0,1);if(S.st!=='land'&&S.st!=='wob'||S.t<=0)S.out=false} // lands backwards, then turns out of it
   if(S.st==='super'){S.spin+=dt*34;S.tick-=dt;for(const e of G.foes){if(e.dead)continue;const dx=S.x-e.x,dz=S.z-e.z,d=hyp(dx,dz);if(d<8&&d>1.2&&S.t>.2){e.vx+=dx/d*30*dt/e.K.mass;e.vz+=dz/d*30*dt/e.K.mass}}
     if(S.tick<=0&&S.t>.15){S.tick=.24;S.hitS.clear();shock(S.x,S.z,3,ORANGE);strike(S,2.6,9,(e,dx,dz)=>{const f=S.t<.45;return hurt(e,f?22:8,dx,dz,f?20:2,{src:S,kind:'super',down:f,ground:true})})}}

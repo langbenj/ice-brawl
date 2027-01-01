@@ -45,7 +45,7 @@ function pollPad(){let list=[];try{list=navigator.getGamepads?[...navigator.getG
   if(G.mode==='play'){
     if(rl<.35)pad.armed=true;
     if(rl>.62&&pad.armed){pad.armed=false; // right stick flick
-      press('check',Math.atan2(rx,ry))}
+      press('check',Math.atan2(rx,ry)+camYaw)}
     for(const k of['axel','sweep','spin','grab','camel','check','super'])if(tap(k))press(k);
     if(hit(9))pause();
   }else{const f=foc();pad.nav-=1/60;const dy=(B[13]||ly>.6)?1:(B[12]||ly<-.6)?-1:0,dx=(B[15]||lx>.7)?1:(B[14]||lx<-.7)?-1:0;
@@ -60,5 +60,6 @@ function readPlayer(dt){const P=G.P;let x=0,y=0,h=false,b=false;
   if(dev==='pad'){x=pad.lx;y=pad.ly;h=pad.rt;b=pad.brace}
   else if(dev==='touch'){x=ts.x;y=ts.y;h=ts.hus;b=hold.brace}
   else{x=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0);y=(keys.KeyS||keys.ArrowDown?1:0)-(keys.KeyW||keys.ArrowUp?1:0);const l=hyp(x,y)||1;x/=l;y/=l;h=keys.ShiftLeft||keys.ShiftRight;b=keys.KeyL}
-  P.ix=x;P.iz=y;P.hus=!!h;P.wantBrace=!!b;
+  const sy=Math.sin(camYaw),cy=Math.cos(camYaw);P.ix=x*cy+y*sy;P.iz=y*cy-x*sy; // up on the stick is always up on screen
+  P.hus=!!h;P.wantBrace=!!b;
   buf.t-=dt;if(buf.k&&buf.t>0){if(act(P,buf.k,buf.dir))buf.k=null}else buf.k=null}

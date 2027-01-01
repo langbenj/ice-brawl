@@ -14,13 +14,13 @@ function hurt(v,dmg,dx,dz,kb,o={}){
   pop(v.x,2.3*v.K.s,v.z,dmg);burst(v.x,1,v.z,6+dmg*.3|0,4+kb*.25);
   if(o.src===G.P)credit(o.kind);
   feel(dmg+kb*.3);
-  if(isP||o.src===G.P){const big=clamp((dmg-9)/17,0,1)+(o.kind==='board'?.25:o.kind==='bowl'?.15:0);if(big>.25)cine(big,v,.4+Math.min(1,big)*.5);if(dmg>=24&&v.hp>0)G.slow=Math.max(G.slow,.22)}
+  if(isP||o.src===G.P){const big=clamp((dmg-9)/17,0,1)+(o.kind==='board'?.25:o.kind==='bowl'?.15:0);if(big>.5)cine(Math.min(.85,big),v,1.1)}
   if(v.hp<=0){ko(v);return true}
   if(o.down){setS(v,'down',v.K.mass>1.5?.9:1.25);v.slam=true}
   else if(v.st==='wind'&&v.K.mass>1.5){} // heavies shrug off light hits while winding up
   else if(!o.light||v.K.mass<1.5&&!v.brace){setS(v,'hit',.28+kb*.02);v.slam=kb>7}
   return true}
-function ko(v){cine(1,v,v===G.P?1.8:G.foes.some(f=>f!==v&&!f.dead)?.85:1.5);v.hp=0;v.dead=true;setS(v,'down',9);v.slam=false;v.fade=1.6;G.shake=.7;G.cheer=1.5;snd(480,1.1,.16,1);snd(900,.8,.08,1);
+function ko(v){cine(1,v,v===G.P?1.9:G.foes.some(f=>f!==v&&!f.dead)?1.1:1.8);v.hp=0;v.dead=true;setS(v,'down',9);v.slam=false;v.fade=1.6;G.shake=.7;G.cheer=1.5;snd(480,1.1,.16,1);snd(900,.8,.08,1);
   if(v===G.P){G.mode='over';G.slow=1;say('Knocked out',2);setTimeout(()=>{if(G.mode==='over')openMenu('Knocked out','You reached wave '+(G.wave||1)+' of '+WAVES.length+'. Keep your speed up and brake into checks to counter them.',true)},1800)}
   else{G.kos++;if(!G.foes.some(f=>!f.dead)){G.slow=.7;if(G.practice)G.next=1.5;else if(G.wave>=WAVES.length){say('Rink cleared',3);G.mode='won';setTimeout(()=>{if(G.mode==='won')openMenu('Rink cleared','You knocked out all '+G.kos+' skaters. Try turning up enemy aggression.',true)},2600)}else{say('Wave cleared');G.next=2.2;G.P.hp=Math.min(100,G.P.hp+35)}}}}
 function setS(S,st,t){S.st=st;S.t=t;S.t0=t;S.hitS.clear();S.slam=false;S.supering=false;S.spin=0;if(st!=='free')S.brace=0}

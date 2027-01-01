@@ -26,7 +26,7 @@ Add an entry to `ARENAS` with `bound` (push a skater back inside and report the 
 - Hockey-style controls: left stick skates, right stick flick body checks. Tricks have their own buttons; LB is the Showstopper.
 - No punch. Death spiral (X / J) grabs, swings and throws; flying camel (RB / Y key) is the long leaping kick. Takeoff speed decides a single, double or triple axel (`AXEL` in `combat.js`).
 - Damage scales with speed. Moves that connect can cancel into a different move. Variety fills hype for the Showstopper.
-- The fight camera is high and level, and reacts: call `cine(strength, skater, seconds)` (`state.js`) for a moment worth zooming and panning to. `camera()` in `main.js` always keeps the player in frame; the Camera action slider scales it. Arena art should be mostly ice, horizontal, with little crowd.
+- The fight camera is high, never rolls, and moves on soft springs (`ease` in `main.js`): small zooms, slow tilts and swings of the angle. Jerky or constant zooming was tried and rejected. Steering is relative to the view (`camYaw`). To react to something, call `cine(strength, skater, seconds)` (`state.js`) for a moment worth zooming and panning to. `camera()` in `main.js` always keeps the player in frame; the Camera action slider scales it. Arena art should be mostly ice, horizontal, with little crowd.
 - Crowds are tough looking stuffed animals, rowdy rather than cute.
 - Pit boards: steel 1.3x slam damage, rusty iron 1.15x, timber 1x, quilt 0.6x.
 
