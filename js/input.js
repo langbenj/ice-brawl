@@ -61,5 +61,5 @@ function readPlayer(dt){const P=G.P;let x=0,y=0,h=false,b=false;
   else if(dev==='touch'){x=ts.x;y=ts.y;h=ts.hus;b=hold.brace}
   else{x=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0);y=(keys.KeyS||keys.ArrowDown?1:0)-(keys.KeyW||keys.ArrowUp?1:0);const l=hyp(x,y)||1;x/=l;y/=l;h=keys.ShiftLeft||keys.ShiftRight;b=keys.KeyL}
   const sy=Math.sin(camYaw),cy=Math.cos(camYaw);P.ix=x*cy+y*sy;P.iz=y*cy-x*sy; // up on the stick is always up on screen
-  P.hus=!!h;P.wantBrace=!!b;
+  P.hus=!!h;if(b&&!P.wantBrace)blockPressed(P);P.wantBrace=!!b;
   buf.t-=dt;if(buf.k&&buf.t>0){if(act(P,buf.k,buf.dir))buf.k=null}else buf.k=null}

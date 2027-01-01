@@ -1,6 +1,6 @@
 # Ice brawl (greybox)
 
-A 3D ice skating fighting game prototype. Skate with momentum, hit rival skaters with checks, throws and trick attacks, and clear five waves.
+A 3D ice skating fighting game prototype. Skate with momentum, hit rival skaters with checks, throws and trick attacks, and clear five waves. Spend points on strength, speed, agility, toughness and showmanship to suit how you play.
 
 Open `index.html` in a browser. There is no build step. If a browser blocks controllers on local files, run `python3 -m http.server` here and open http://localhost:8000.
 

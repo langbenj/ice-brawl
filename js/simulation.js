@@ -16,33 +16,35 @@ function swing(S,dt){const e=S.held,el=S.t0-S.t;S.swA+=S.swW*dt;S.swR+=(SWING+e.
     if(hurt(f,8+S.pow*.5,dx+tx,dz+tz,9+S.pow*.3,{src:S,kind:'bowl',down:true})){S.hitS.add(f);pop(f.x,3,f.z,'Pile-up!')}}
   /* let go on a button or after about a turn, waiting for the swing to line up with the aim */
   if(el>1.1)S.let=true;const aim=S.aim!=null?S.aim:hyp(S.ix,S.iz)>.3?Math.atan2(S.ix,S.iz):null;
-  if(S.let&&(aim==null||Math.abs(angD(h,aim))<.14)||S.t<=.03){S.held=null;const sp=(10+S.pow*.6)/Math.pow(e.K.mass,.35);setS(S,'free',0);setS(e,'free',0);
+  if(S.let&&(aim==null||Math.abs(angD(h,aim))<.14)||S.t<=.03){S.held=null;const sp=(10+S.pow*.6)/Math.pow(e.K.mass,.35)*(S.K.kb||1);setS(S,'free',0);setS(e,'free',0);
     hurt(e,6+S.pow*.4,tx,tz,1,{src:S,kind:'spiral',down:true});e.vx=tx*sp;e.vz=tz*sp;if(EV.t>0&&EV.who===S){EV.who=e;EV.t=1.1} // follow the throw
     snd(300,.3,.25)}}
+const BLOCK=.55; // share of top speed while blocking
 function stepS(S,dt){
-  const isP=S===G.P;S.t-=dt;S.cd-=dt;S.inv-=dt;S.flash-=dt;
+  const isP=S===G.P;S.t-=dt;S.cd-=dt;S.inv-=dt;S.win-=dt;S.relock-=dt;S.flash-=dt;
   if(S.st==='enter'){S.g.visible=S.wait<=.3;S.wait-=dt;if(S.wait<=0){S.x+=S.vx*dt;S.z+=S.vz*dt; // skating out of the tunnel: no walls, can't be hit
       if(hyp(S.x,S.z)<PR-2.6){S.inv=.3;setS(S,'free',0)}}S.px=S.x;S.pz=S.z;return}
   if(S.st==='held'){const h=all().find(o=>o.held===S);if(h&&h.st==='spiral'){S.px=S.x;S.pz=S.z;return}setS(S,'hit',.3)} // holder was knocked loose
   if(S.held&&S.st!=='spiral')S.held=null;
-  const v=spd(S),top=T.speed*S.K.spd*(S.hus?1.3:1);
-  let ix=S.ix,iz=S.iz,im=Math.min(1,hyp(ix,iz)),glide=T.glide,grip=T.grip*(S.hus?.55:1);
+  const v=spd(S),top=T.speed*S.K.spd*(S.wantBrace&&S.st==='free'?BLOCK:S.hus?1.3:1);
+  let ix=S.ix,iz=S.iz,im=Math.min(1,hyp(ix,iz)),glide=T.glide,grip=T.grip*(S.K.turn||1)*(S.hus?.55:1);
   const free=S.st==='free';
   if(free){
-    if(S.wantBrace){S.brace+=dt;glide=3.4;grip=5;if(v>3){burst(S.x,.05,S.z,1,2.4);if(Math.random()<.2)snd(3000,.1,.06,1)}}
-    else{S.brace=0;if(im>.05){
-      const a=Math.atan2(ix,iz),d=angD(S.f,a),turn=11/(1+v*.055);S.f+=clamp(d,-turn*dt,turn*dt);S.lean+=(clamp(d,-1,1)*Math.min(v/top,1)*-.45-S.lean)*Math.min(1,dt*8);
-      const al=Math.max(.18,Math.cos(d)),[fx,fz]=fwd(S),p=T.push*(isP?1:.75)*(S.hus?1.15:1)*im*al*clamp(1.25-v/top,0,1);
+    /* blocking: keep skating with the guard up, just slower */
+    if(S.wantBrace){S.brace+=dt;if(v>top*1.1)burst(S.x,.05,S.z,1,2.4)}else S.brace=0;
+    if(im>.05){
+      const a=Math.atan2(ix,iz),d=angD(S.f,a),turn=11*(S.K.turn||1)/(1+v*.055);S.f+=clamp(d,-turn*dt,turn*dt);S.lean+=(clamp(d,-1,1)*Math.min(v/top,1)*-.45-S.lean)*Math.min(1,dt*8);
+      const al=Math.max(.18,Math.cos(d)),[fx,fz]=fwd(S),p=T.push*(S.K.push||.75)*(S.hus?1.15:1)*im*al*clamp(1.25-v/top,0,1);
       S.vx+=(fx*.75+ix/hyp(ix,iz)*.25)*p*dt;S.vz+=(fz*.75+iz/hyp(ix,iz)*.25)*p*dt;
       if(Math.cos(d)<-.3&&v>2)glide+=2.2}
-    else{S.lean*=1-dt*6}}
+    else{S.lean*=1-dt*6}
     /* edges: sideways slip bleeds off and most of it carves into forward speed */
     const [fx,fz]=fwd(S);let fo=S.vx*fx+S.vz*fz,la=S.vx*fz-S.vz*fx;const c=la*(1-Math.exp(-grip*dt));la-=c;
-    if(!S.brace&&im>.05)fo+=Math.sign(fo||1)*(hyp(fo,la+c)-hyp(fo,la))*.75;
+    if(im>.05)fo+=Math.sign(fo||1)*(hyp(fo,la+c)-hyp(fo,la))*.75;
     const k=Math.exp(-glide*dt);S.vx=(fx*fo+fz*la)*k;S.vz=(fz*fo-fx*la)*k;
     const nv=spd(S);if(nv>top){const q=Math.exp(-1.6*dt*(nv/top));S.vx*=q;S.vz*=q}
-  }else{const k=Math.exp(-({hit:1.3,down:.9,check:.5,sweep:.7,axel:0,grab:1,spiral:3,camel:.3,spin:.5,super:2,wind:2.2,wob:1.8}[S.st]||.5)*dt);S.vx*=k;S.vz*=k;
-    if((S.st==='spin'||S.st==='super')&&im>.05){const p=(S.st==='super'?34:16)*im;S.vx+=ix*p*dt;S.vz+=iz*p*dt}}
+  }else{const k=Math.exp(-({hit:1.3,down:.9,check:.5,sweep:.7,axel:0,grab:1,spiral:3,camel:.3,spin:.5,super:.4,counter:3,wind:2.2,wob:1.8}[S.st]||.5)*dt);S.vx*=k;S.vz*=k;
+    if((S.st==='spin'||S.st==='super')&&im>.05){const p=(S.st==='super'?15:16)*im;S.vx+=ix*p*dt;S.vz+=iz*p*dt}}
 
   /* moves */
   const el=S.t0-S.t,pow=S.pow||0;
@@ -52,8 +54,8 @@ function stepS(S,dt){
   if(S.st==='sweep'&&el>.05)strike(S,1.35*S.K.s,1.5,(e,dx,dz)=>hurt(e,7+pow*.6,S.vx*.6+dx,S.vz*.6+dz,5+pow*.3,{src:S,kind:'sweep',down:true,low:true}));
   if(S.st==='axel'){const A=AXEL[S.lv||1];S.spin=A.turns*2*Math.PI*Math.min(1,el/.72);if(S.y<=0&&el>.1){const r=A.r;strike(S,r,9,(e,dx,dz)=>hurt(e,(13+pow*.85)*A.m,dx,dz,9+pow*.5,{src:S,kind:'axel',down:true}));shock(S.x,S.z,r,isP?ORANGE:0xd01f2e);if(S.lv===3)shock(S.x,S.z,r*.6,0xffffff);if(isP){pop(S.x,3.4,S.z,A.n)};burst(S.x,.1,S.z,8+S.lv*6,4+S.lv);G.shake=Math.max(G.shake,.35);snd(90,.3,.5);if(isP)rumble(.7,160);S.t=S.t0=S.hitS.size?.2:.34;S.st=S.hitS.size?'land':'wob';S.out=true}}
   else if(S.out){if(S.st==='land'||S.st==='wob')S.spin=Math.PI*clamp(S.t/S.t0,0,1);if(S.st!=='land'&&S.st!=='wob'||S.t<=0)S.out=false} // lands backwards, then turns out of it
-  if(S.st==='super'){S.spin+=dt*34;S.tick-=dt;for(const e of G.foes){if(e.dead)continue;const dx=S.x-e.x,dz=S.z-e.z,d=hyp(dx,dz);if(d<8&&d>1.2&&S.t>.2){e.vx+=dx/d*30*dt/e.K.mass;e.vz+=dz/d*30*dt/e.K.mass}}
-    if(S.tick<=0&&S.t>.15){S.tick=.24;S.hitS.clear();shock(S.x,S.z,3,ORANGE);strike(S,2.6,9,(e,dx,dz)=>{const f=S.t<.45;return hurt(e,f?22:8,dx,dz,f?20:2,{src:S,kind:'super',down:f,ground:true})})}}
+  if(S.st==='super')showstopper(S,dt);
+  if(S.st==='counter')counterStep(S);
 
   /* end of state */
   if(S.t<=0&&S.st!=='free'&&!(S.st==='axel'&&S.y>0)){const st=S.st,miss=!S.hitS.size;S.spin=0;
@@ -67,7 +69,7 @@ function stepS(S,dt){
   S.x+=S.vx*dt;S.z+=S.vz*dt;
 
   /* boards + posts */
-  const bump=(nx,nz,pen)=>{S.x+=nx*pen;S.z+=nz*pen;const vn=S.vx*nx+S.vz*nz;if(vn>=0)return;const kn=S.st==='hit'||S.st==='down',e=kn?.55:S.st==='free'?.1:.45;S.vx-=nx*vn*(1+e);S.vz-=nz*vn*(1+e);
+  const bump=(nx,nz,pen)=>{S.x+=nx*pen;S.z+=nz*pen;const vn=S.vx*nx+S.vz*nz;if(vn>=0)return;const kn=S.st==='hit'||S.st==='down',e=kn?.55:S.st==='free'?.1:S.st==='super'?.9:.45;S.vx-=nx*vn*(1+e);S.vz-=nz*vn*(1+e);
     if(-vn>5)snd(120,.15,.2);
     if(S.slam&&-vn>5.5&&!S.dead){S.slam=false;const by=S.lastBy;S.inv=0;const keep=S.st==='down';if(keep)S.st='hit';const[bm,bn]=ARk==='pit'?BOARD[boardAt(S.x,S.z)]:[1,'Boards!'];if(hurt(S,(6-vn*.9)*bm,nx,nz,3,{src:by,kind:'board',down:true}))pop(S.x,3.2,S.z,bn)}
     else if(S.st==='sweep'&&-vn>7)setS(S,'wob',.35)};
@@ -76,7 +78,7 @@ function stepS(S,dt){
   if(S.st==='spiral'&&S.held)swing(S,dt);
   if(S.y<=0&&S.st!=='down'&&hyp(S.x-S.px,S.z-S.pz)>.25){const [fx,fz]=fwd(S);for(const s of[-.17,.17])mark(S.px+fz*s,S.pz-fx*s,S.x+fz*s,S.z-fx*s);S.px=S.x;S.pz=S.z}else if(S.y>0){S.px=S.x;S.pz=S.z}
 }
-function pairs(){const A=all();for(let i=0;i<A.length;i++)for(let j=i+1;j<A.length;j++){const a=A[i],b=A[j];if(a.dead&&b.dead||a.st==='enter'||b.st==='enter'||a.st==='held'||b.st==='held'||Math.abs(a.y-b.y)>.9)continue;const dx=b.x-a.x,dz=b.z-a.z,d=hyp(dx,dz)||.01,m=a.K.r+b.K.r+(a.st==='check'||b.st==='check'?.25:0);if(d>m)continue;
+function pairs(){const A=all();for(let i=0;i<A.length;i++)for(let j=i+1;j<A.length;j++){const a=A[i],b=A[j];if(a.dead&&b.dead||a.st==='enter'||b.st==='enter'||a.st==='counter'||b.st==='counter'||a.st==='held'||b.st==='held'||Math.abs(a.y-b.y)>.9)continue;const dx=b.x-a.x,dz=b.z-a.z,d=hyp(dx,dz)||.01,m=a.K.r+b.K.r+(a.st==='check'||b.st==='check'?.25:0);if(d>m)continue;
   const nx=dx/d,nz=dz/d,cl=(a.vx-b.vx)*nx+(a.vz-b.vz)*nz;
   const chk=(s,t,x,z)=>{if(s.st!=='check'||s.hitS.has(t)||t.dead||cl<2)return false;if(s!==G.P&&t!==G.P)return false;s.hitS.add(t);const c=cl*Math.sqrt(s.K.mass);hurt(t,1+c*1.3,x+s.vx*.05,z+s.vz*.05,6+c*.75,{src:s,kind:'check',down:c>12});s.vx*=.45;s.vz*=.45;return true};
   const fa=a.st==='check'&&(b.st!=='check'||spd(a)>=spd(b));if(fa?chk(a,b,nx,nz):chk(b,a,-nx,-nz))continue;

@@ -13,7 +13,8 @@ function snd(f,d,v,noise){if(!AC||AC.state!=='running')return;const t=AC.current
 /* camera moments: something worth a look happened to `who`. p is 0 to 1 (how far to move in and tilt), t is seconds.
    They are rationed: one plays out, then a rest, and only a near-knockout can cut in */
 const EV={p:0,t:-9,who:null,side:1};let camYaw=0;
-function cine(p,who,t){if(EV.t>-1.8&&(p<.9||EV.t>0&&EV.p>=.9))return;EV.p=Math.min(1,p);EV.t=Math.max(t,1);EV.who=who;const dx=who.x-G.P.x;EV.side=Math.abs(dx)>.5?Math.sign(dx):-EV.side}
+function cine(p,who,t){if(G.P.st==='super'&&who!==G.P&&G.P.sn<5)return; // the showstopper keeps the spotlight until its finale
+  if(EV.t>-1.8&&(p<.9||EV.t>0&&EV.p>=.9))return;EV.p=Math.min(1,p);EV.t=Math.max(t,1);EV.who=who;const dx=who.x-G.P.x;EV.side=Math.abs(dx)>.5?Math.sign(dx):-EV.side}
 function feel(p){G.cheer=Math.min(1.3,G.cheer+p*.014);G.stop=Math.max(G.stop,clamp(p*.006,.03,.13));G.shake=Math.max(G.shake,clamp(p*.02,.1,.8));rumble(clamp(p/28,.2,1),90+p*7);snd(170-Math.min(p,30)*3,.18+p*.006,clamp(.15+p*.02,0,.6));snd(900,.08,.2,1)}
 
 function reset(practice){G.foes.forEach(drop);G.foes=[];EV.t=-9;drop(G.P);G.P=make('player',0,4);Object.assign(G,{wave:0,hype:0,chain:[],chainT:0,practice:!!practice,next:ARk==='pit'&&!calm?1.9:.6,slow:0,stop:0,kos:0,show:0,mode:'play',intro:ARk==='pit'&&!calm?1:0,cheer:1});

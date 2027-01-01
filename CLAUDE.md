@@ -9,12 +9,15 @@ Greybox prototype of a 3D skating brawler. Three.js r128 (vendored), plain HTML,
 ## Layout
 Files in `js/` are plain scripts sharing one global scope, loaded in the order listed in `index.html`.
 - `tuning.js`: sliders and defaults (`TUNE`, `T`), saved in localStorage
+- `stats.js`: player stats (`STATS`, `ST`), a fixed points budget saved in localStorage. `withStats` turns them into the player's `K`; 5 in everything is neutral
 - `scene.js`: renderer, lights, the grey rink
 - `arenas.js`: the pit, and `ARENAS`
 - `effects.js`: skate marks, ice chips, shock rings
 - `skaters.js`: `KIND` stats, `WAVES`, block character builder
 - `state.js`: `G` game state, sound, reset, spawning
 - `combat.js`: damage, hype, `act()` for starting moves
+- `showstopper.js`: the Showstopper's run of tricks (`SHOW`), one entry per trick; poses are in `pose()` in `main.js`
+- `counter.js`: the three timed-block counters and their timing window
 - `simulation.js`: skating physics, move hits, boards, collisions, enemy AI
 - `input.js`: keyboard, touch, gamepad. `BIND` holds the controller buttons, saved in localStorage; don't hardcode button numbers for moves
 - `menus.js`, `main.js`: menus and the button remapping popup; poses, camera, HUD, main loop
@@ -25,8 +28,9 @@ Add an entry to `ARENAS` with `bound` (push a skater back inside and report the 
 ## Design decisions
 - Hockey-style controls: left stick skates, right stick flick body checks. Tricks have their own buttons; LB is the Showstopper.
 - No punch. Death spiral (X / J) grabs, swings and throws; flying camel (RB / Y key) is the long leaping kick. Takeoff speed decides a single, double or triple axel (`AXEL` in `combat.js`).
+- Blocking never stops movement: it caps speed at `BLOCK` (`simulation.js`), and no attack can start while it is held.
 - Damage scales with speed. Moves that connect can cancel into a different move. Variety fills hype for the Showstopper.
-- The fight camera is high, never rolls, and moves on soft springs (`ease` in `main.js`): small zooms, slow tilts and swings of the angle. Jerky or constant zooming was tried and rejected. Steering is relative to the view (`camYaw`). To react to something, call `cine(strength, skater, seconds)` (`state.js`) for a moment worth zooming and panning to. `camera()` in `main.js` always keeps the player in frame; the Camera action slider scales it. Arena art should be mostly ice, horizontal, with little crowd.
+- The fight camera is high, never rolls, and moves on soft springs (`ease` in `main.js`): small zooms, slow tilts and swings of the angle. Jerky or constant zooming was tried and rejected. It has its own momentum (`slide`): on a sudden turn it keeps going briefly, then catches up. Steering is relative to the view (`camYaw`). To react to something, call `cine(strength, skater, seconds)` (`state.js`) for a moment worth zooming and panning to. `camera()` in `main.js` always keeps the player in frame; the Camera action slider scales it. Arena art should be mostly ice, horizontal, with little crowd.
 - Crowds are tough looking stuffed animals, rowdy rather than cute.
 - Pit boards: steel 1.3x slam damage, rusty iron 1.15x, timber 1x, quilt 0.6x.
 

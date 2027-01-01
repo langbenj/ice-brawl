@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Ice brawl greybox</title>
-<meta name="claude:search" content="Playable 3D greybox prototype of an ice skating fighting game. Skate with momentum around a rink and knock out waves of rival skaters with body checks and trick attacks: blade spin, axel slam, leg sweep, flying camel, and a death spiral that swings and throws them. Plays with a gamepad using a hockey-style twin-stick layout, touch controls or keyboard, and has live tuning sliders. Blocky arenas: a round underground pit with patched boards, gates and a stuffed animal crowd, and a plain grey rink.">
+<meta name="claude:search" content="Playable 3D greybox prototype of an ice skating fighting game. Skate with momentum around a rink and knock out waves of rival skaters with body checks and trick attacks: blade spin, axel slam, leg sweep, flying camel, and a death spiral that swings and throws them. Plays with a gamepad using a hockey-style twin-stick layout, touch controls or keyboard, and has player stats to spend points on and live tuning sliders. Blocky arenas: a round underground pit with patched boards, gates and a stuffed animal crowd, and a plain grey rink.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&display=swap">
 <link rel="stylesheet" href="style.css">
@@ -17,6 +17,7 @@
 </div>
 <div id="combo"></div>
 <div id="msg" role="status"></div>
+<div id="ready" role="status" hidden><b>Showstopper ready!</b><span id="readyK"></span></div>
 
 <div id="touch" hidden>
   <div id="stickZ"><div id="ring"><div id="nub"></div></div></div>
@@ -24,7 +25,7 @@
     <button id="superB" data-b="super" hidden>Showstopper</button>
     <button class="t" data-b="camel" id="camB">Camel</button>
     <button class="t" data-b="spin">Spin</button><button class="t" data-b="axel">Axel</button><button class="t" data-b="sweep">Sweep</button>
-    <button data-b="brace">Brake</button><button data-b="grab">Grab</button><button data-b="check">Check</button>
+    <button data-b="brace">Block</button><button data-b="grab">Grab</button><button data-b="check">Check</button>
   </div>
 </div>
 
@@ -33,6 +34,8 @@
   <p id="mP">Build speed, hit people. Everything hurts more the faster you are going, and boards hurt most. In the pit, steel hits hardest and quilted padding softens the blow.</p>
   <button class="go" id="goB">Start</button><button class="alt" id="reB" hidden>Restart</button><button class="alt" id="prB">Practice</button><button class="alt" id="arB"></button>
   <p id="padS">Looking for a controller…</p>
+  <h2>Your skater</h2><p id="statL" role="status"></p><div id="stats"></div>
+  <button class="alt" id="evB">Even out stats</button>
   <h2>Moves and controller buttons</h2><p>Select a move, then press the controller button you want for it. Your choices are remembered on this device.</p><p id="bindN" role="status"></p><div class="moves" id="mv"></div>
   <button class="alt" id="rbB">Reset controller buttons</button>
   <h2>Tuning</h2><p>Changes apply straight away and are remembered on this device.</p><div id="tune"></div>
@@ -46,12 +49,15 @@
 <script src="vendor/three.min.js"></script>
 <!-- Plain scripts that share one scope. Order matters. -->
 <script src="js/tuning.js"></script>
+<script src="js/stats.js"></script>
 <script src="js/scene.js"></script>
 <script src="js/arenas.js"></script>
 <script src="js/effects.js"></script>
 <script src="js/skaters.js"></script>
 <script src="js/state.js"></script>
 <script src="js/combat.js"></script>
+<script src="js/showstopper.js"></script>
+<script src="js/counter.js"></script>
 <script src="js/simulation.js"></script>
 <script src="js/input.js"></script>
 <script src="js/menus.js"></script>

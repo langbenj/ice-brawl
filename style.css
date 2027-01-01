@@ -33,7 +33,7 @@ button,input{font:inherit;color:inherit}
 #btns button.t{background:#6a3415e8}
 #btns button.on{background:var(--hot);color:#1f2124}
 #btns button.cd{opacity:.45}
-#superB{grid-column:1/-1;border-radius:31px!important;height:48px!important;background:var(--hot)!important;color:#1f2124!important}
+#btns #superB{grid-column:1/-1;border-radius:31px!important;height:48px!important;background:var(--hot);color:#1f2124!important}
 .screen{position:fixed;inset:0;background:#2b2e32ee;overflow:auto;touch-action:pan-y;padding:22px 18px 30px}
 .in{max-width:860px;margin:0 auto}
 h1{font-size:clamp(36px,8vw,52px);line-height:1.02;margin:0 0 6px;font-weight:700}
@@ -56,3 +56,14 @@ button.mv:hover{background:#ffffff14}
 #bind{position:fixed;inset:0;background:#1f2124cc;display:grid;place-items:center;padding:18px}
 #bind>div{width:min(100%,420px);background:var(--panel);border:2px solid var(--hot);padding:20px;text-align:center}
 #bind h2{font-size:34px;margin:0 0 6px}#bindP{font-size:21px;color:var(--ink);margin-inline:auto}#bindX{margin:4px 0 0}
+.stat{padding:6px 0;border-top:1px solid #4b4f54}.stat b{font-weight:600}.stat small{display:block;font-size:16px;color:var(--soft)}.stat em{font-style:normal;color:var(--ink)}
+#ready{position:fixed;left:50%;bottom:14px;display:grid;justify-items:center;gap:4px;pointer-events:none;text-align:center;white-space:nowrap;line-height:1;translate:-50% 0;transform-origin:50% 100%;animation:slam .45s cubic-bezier(.2,1.5,.4,1),settle .5s 1.6s ease-in-out forwards}
+#ready b{font-size:clamp(34px,5.4vw,58px);font-weight:700;color:var(--hot);text-shadow:0 0 2px #1f2124,0 3px 0 #1f2124,0 0 16px #1f2124}
+#ready span{font-size:clamp(24px,3.2vw,36px);font-weight:700;background:var(--hot);color:#1f2124;padding:5px 18px;animation:pulse .8s ease-in-out infinite alternate}
+@keyframes slam{from{transform:scale(2.4);opacity:0}}
+@keyframes settle{to{transform:scale(.68)}}
+@keyframes pulse{from{transform:scale(1);background:#ff6a13}to{transform:scale(1.12);background:#ffd23f}}
+#superB{animation:glow .8s ease-in-out infinite alternate}@keyframes glow{to{background:#ffd23f;box-shadow:0 0 18px #ffd23f}}
+/* touch: keep it off the ice and the buttons; the Showstopper button itself glows */
+#ready.tap{bottom:auto;top:14px;transform-origin:50% 0}#ready.tap span{display:none}
+@media (orientation:portrait){#ready.tap{top:186px}}
