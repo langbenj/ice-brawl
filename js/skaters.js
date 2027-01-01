@@ -1,17 +1,17 @@
 /* ---------- skaters ---------- */
 const KIND={
  player:{hp:100,mass:1,r:.55,s:1,col:ORANGE,spd:1,name:'You'},
- grunt:{hp:55,mass:.95,r:.55,s:1,col:0x3e444b,spd:.66,atk:['punch'],name:'Puncher'},
+ grunt:{hp:55,mass:.95,r:.55,s:1,col:0x3e444b,spd:.66,atk:['spin'],name:'Spinner'},
  rush:{hp:46,mass:.85,r:.5,s:.92,col:0x3a6ea8,spd:.9,atk:['check'],name:'Charger'},
- big:{hp:130,mass:2,r:.75,s:1.35,col:0x7a3340,spd:.58,atk:['check','punch'],name:'Bruiser'},
- boss:{hp:340,mass:2.6,r:.9,s:1.65,col:0x26282b,spd:.72,atk:['check','sweep','spin','punch'],name:'Boss'}};
+ big:{hp:130,mass:2,r:.75,s:1.35,col:0x7a3340,spd:.58,atk:['check','spin'],name:'Bruiser'},
+ boss:{hp:340,mass:2.6,r:.9,s:1.65,col:0x26282b,spd:.72,atk:['check','sweep','spin','camel'],name:'Boss'}};
 const WAVES=[['grunt','grunt'],['grunt','grunt','rush'],['big','rush','grunt'],['rush','rush','grunt','grunt'],['boss','grunt','rush']];
 const box=(w,h,d,m,x,y,z,p)=>{const b=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);b.position.set(x,y,z);b.castShadow=true;p.add(b);return b};
 function make(kind,x,z){
   const K=KIND[kind],g=new THREE.Group(),b=new THREE.Group(),m=mat(K.col),d=mat(0x26282b),l=mat(0xe3e6e8);g.add(b);
   const leg=s=>{const p=new THREE.Group();p.position.set(s*.2,.85,0);box(.24,.7,.28,d,0,-.38,0,p);box(.07,.12,.62,l,0,-.79,.05,p);b.add(p);return p};
   const arm=s=>{const p=new THREE.Group();p.position.set(s*.46,1.5,0);box(.2,.62,.22,m,0,-.28,0,p);box(.25,.25,.25,l,0,-.66,0,p);b.add(p);return p};
-  const S={kind,K,x,z,y:0,vx:0,vz:0,vy:0,f:0,hp:K.hp,st:'free',t:0,inv:0,hitS:new Set(),combo:0,cT:0,cd:0,brace:0,ix:0,iz:0,hus:false,atkT:rnd(.5,1.9),orb:rnd(0,6.3),dir:Math.random()<.5?-1:1,g,b,m,stride:rnd(0,6),flash:0,lean:0,roll:0,spin:0,dead:false,px:x,pz:z,
+  const S={kind,K,x,z,y:0,vx:0,vz:0,vy:0,f:0,hp:K.hp,st:'free',t:0,inv:0,hitS:new Set(),held:null,cd:0,brace:0,ix:0,iz:0,hus:false,atkT:rnd(.5,1.9),orb:rnd(0,6.3),dir:Math.random()<.5?-1:1,g,b,m,stride:rnd(0,6),flash:0,lean:0,roll:0,spin:0,dead:false,px:x,pz:z,
     LL:leg(-1),LR:leg(1),AL:arm(-1),AR:arm(1)};
   box(.68,.75,.4,m,0,1.25,0,b);box(.38,.38,.38,l,0,1.86,0,b);box(.4,.1,.2,d,0,1.88,.14,b);
   g.scale.setScalar(K.s);

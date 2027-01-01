@@ -16,14 +16,15 @@ Files in `js/` are plain scripts sharing one global scope, loaded in the order l
 - `state.js`: `G` game state, sound, reset, spawning
 - `combat.js`: damage, hype, `act()` for starting moves
 - `simulation.js`: skating physics, move hits, boards, collisions, enemy AI
-- `input.js`: keyboard, touch, gamepad
-- `menus.js`, `main.js`: menus; poses, camera, HUD, main loop
+- `input.js`: keyboard, touch, gamepad. `BIND` holds the controller buttons, saved in localStorage; don't hardcode button numbers for moves
+- `menus.js`, `main.js`: menus and the button remapping popup; poses, camera, HUD, main loop
 
 ## Adding an arena
-Add an entry to `ARENAS` with `bound` (push a skater back inside and report the wall normal), `posts`, `clamp` (a safe target for AI), `spot` (spawn points), a Three.js group and lighting. The menu picks it up. Some pit-only features check `ARk==='pit'`: board materials, intro shot, crowd, gates.
+Add an entry to `ARENAS` with `bound` (push a skater back inside and report the wall normal), `posts`, `clamp` (a safe target for AI), `spot` (spawn points; an optional fifth value makes the skater wait in a tunnel, then skate in, see `enter` in `simulation.js`), a Three.js group and lighting. The menu picks it up. Some pit-only features check `ARk==='pit'`: board materials, intro shot, crowd, gates.
 
 ## Design decisions
-- Hockey-style controls: left stick skates, right stick flick body checks. Tricks have face buttons, or LB + right stick.
+- Hockey-style controls: left stick skates, right stick flick body checks. Tricks have their own buttons; LB is the Showstopper.
+- No punch. Death spiral (X / J) grabs, swings and throws; flying camel (RB / Y key) is the long leaping kick. Takeoff speed decides a single, double or triple axel (`AXEL` in `combat.js`).
 - Damage scales with speed. Moves that connect can cancel into a different move. Variety fills hype for the Showstopper.
 - The fight camera is high and level. Arena art should be mostly ice, horizontal, with little crowd.
 - Crowds are tough looking stuffed animals, rowdy rather than cute.

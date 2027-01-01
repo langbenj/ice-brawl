@@ -59,7 +59,8 @@ const ARENAS={
  pit:{name:'The pit',posts:[],g:GP,bg:0x15120f,hemi:[0xe8f0f6,0x6a5a4c,.5],sun:[0xe6f2ff,.56],mark:0x8ba4b4,
   bound(S,b){const d=hyp(S.x,S.z),R=S.K.r;if(d>PR-R)b(-S.x/d,-S.z/d,d-PR+R)},
   clamp(x,z){const d=hyp(x,z),m=PR-2.2;return d>m?[x/d*m,z/d*m]:[x,z]},
-  spot(i){const g=GATE[i%2],d=PR-1.3-(i>>1)*1.9;g.o=1.8;return[g.x*d,g.z*d,-g.x*7,-g.z*7]}},
+  /* start in the tunnel behind a gate; the last value is how long to wait before skating out */
+  spot(i){const g=GATE[i%2],n=i>>1,d=PR+2.2;g.o=1.5+n*.65;return[g.x*d,g.z*d,-g.x*7,-g.z*7,.55+n*.65]}},
  rink:{name:'Grey rink',posts:[[-12,0,1],[12,0,1]],g:GR,bg:0x8d9297,hemi:[0xffffff,0x8b9096,.52],sun:[0xffffff,.46],mark:0x8f969c,
   bound(S,bump){const R=S.K.r,ax=Math.abs(S.x),az=Math.abs(S.z),cx=HX-CR,cz=HZ-CR,sx=Math.sign(S.x)||1,sz=Math.sign(S.z)||1;
    if(ax>cx&&az>cz){const dx=ax-cx,dz=az-cz,d=hyp(dx,dz);if(d>CR-R)bump(-sx*dx/d,-sz*dz/d,d-CR+R)}else{if(ax>HX-R)bump(-sx,0,ax-HX+R);if(az>HZ-R)bump(0,-sz,az-HZ+R)}},

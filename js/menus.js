@@ -1,11 +1,25 @@
 /* ---------- menus ---------- */
-const MV=[['Skate','Left stick','Left stick','WASD','Left thumb'],['Hustle','Hold RT or click L3','Hold R2 or click L3','Hold Shift','Pull past the ring'],['Body check','Flick right stick at them','Flick right stick at them','K','Check'],['Punch','X or RB','Square or R1','J','Punch'],['Brake / brace','Hold LT','Hold L2','Hold L','Brake'],['Blade spin','Y, or LB + flick sideways','Triangle, or L1 + flick sideways','U','Spin'],['Axel slam','A, or LB + flick up','Cross, or L1 + flick up','I or Space','Axel'],['Leg sweep','B, or LB + flick down','Circle, or L1 + flick down','O','Sweep'],['Showstopper','LB + RB at full hype','L1 + R1 at full hype','H or Enter','Showstopper button']];
-const WHY=['Long arcs keep speed, sharp turns scrub it.','Faster, but you turn wider.','Damage comes from closing speed.','Three-hit combo. Third knocks back.','Blocks. Brake just before impact to counter.','Hits all around you. Good in a crowd.','Jump over checks, then land a shockwave.','Goes under a block. Always trips.','Pulls everyone in. Fill hype by mixing moves.'];
-function ui(){$('touch').hidden=!(dev==='touch'&&G.mode==='play');const i=dev==='pad'?(pad.ps?2:1):dev==='touch'?4:3;
-  $('mv').innerHTML=MV.map((m,n)=>`<div class="mv"><b>${m[0]}</b><span><span class="keys">${m[i]}</span>${WHY[n]}</span></div>`).join('');
+/* id (null = fixed), name, keyboard, touch (null = controller only), why */
+const MV=[[null,'Skate','WASD','Left thumb','Long arcs keep speed, sharp turns scrub it.'],['hustle','Hustle','Hold Shift','Pull past the ring','Faster, but you turn wider.'],['check','Body check','K','Check','Damage comes from closing speed.'],['grab','Death spiral','J up close','Grab, up close','Grab and swing them into the others. Hold a direction to aim the throw. Any move lets go early.'],['brace','Brake / brace','Hold L','Brake','Blocks. Brake just before impact to counter.'],['spin','Blade spin','U','Spin','Hits all around you. Good in a crowd.'],['axel','Axel slam','I or Space','Axel','Jump over checks, land a shockwave. Top speed makes it a triple, the biggest hit.'],['sweep','Leg sweep','O','Sweep','Goes under a block. Always trips.'],['camel','Flying camel','Y','Camel','Long leaping kick, clears leg sweeps. Miss and you wobble.'],['super','Showstopper','H or Enter','Showstopper button','Pulls everyone in. Fill hype by mixing moves.']];
+const BTN=[['A','B','X','Y','LB','RB','LT','RT','View','Menu','L3 click','R3 click','D-pad up','D-pad down','D-pad left','D-pad right'],['Cross','Circle','Square','Triangle','L1','R1','L2','R2','Create','Options','L3 click','R3 click','D-pad up','D-pad down','D-pad left','D-pad right']];
+const btnN=n=>BTN[pad.ps?1:0][n],bindN=k=>BIND[k].map(btnN).join(' or ');
+function padN(k){const b=k&&bindN(k);
+  return k===null?'Left stick':k==='check'?'Flick right stick at them'+(b?', or '+b:''):k==='super'?b+' at full hype':k==='hustle'||k==='brace'?'Hold '+b:k==='grab'?b+' up close':b}
+/* remapping popup: pollPad hands the next button press to gotBind */
+let binding=null;const moveN=k=>MV.find(m=>m[0]===k)[1];
+function openBind(k){binding=k;$('bindT').textContent=moveN(k);$('bindP').textContent='Press the controller button you want to use for this.';$('bind').hidden=false;$('bindX').focus();ui()}
+function closeBind(){const k=binding;binding=null;$('bind').hidden=true;ui();if(dev!=='pad')$('mv-'+k)?.focus()}
+function gotBind(n){const k=binding,o=rebind(k,n);$('bindN').textContent=moveN(k)+' is now '+btnN(n)+'.'+(o?' '+moveN(o)+(BIND[o].length?' is now '+bindN(o)+'.':' has no extra button now.'):'')+' Saved on this device.';closeBind()}
+$('bindX').onclick=closeBind;
+$('mv').onclick=e=>{const b=e.target.closest('button');if(!b)return;focI=Math.max(0,foc().indexOf(b));openBind(b.dataset.k)};
+function ui(){$('touch').hidden=!(dev==='touch'&&G.mode==='play');const onPad=dev==='pad',act=document.activeElement?.id;
+  $('mv').innerHTML=MV.map(([k,n,key,tch,why])=>{const own=dev==='touch'?tch:key,keys=onPad||!own?padN(k):own+(pad.on?' (controller: '+padN(k)+')':'');
+    const inn=`<b>${n}</b><span><span class="keys">${keys}</span>${why}</span>`;return k?`<button class="mv" id="mv-${k}" data-k="${k}">${inn}</button>`:`<div class="mv">${inn}</div>`}).join('');
+  if(act?.startsWith('mv-'))$(act)?.focus();
+  $('bindS').textContent=pad.on?(binding?'Now: '+padN(binding)+'. ':'')+btnN(9)+' cancels.':'No controller found yet. Press any button on it to wake it up.';
   $('padS').textContent=pad.on?(pad.gp.mapping==='standard'?(pad.ps?'PlayStation-style':'Xbox-style')+' controller connected. ':'Controller connected, but the browser does not recognise its layout, so buttons may be swapped. ')+'Left stick skates, right stick hits.':pad.err||'No controller yet. Pair or plug one in, then press any button on it.';
   $('pauseB').style.visibility=G.mode==='play'?'':'hidden';$('hud').style.visibility=G.mode==='menu'?'hidden':'';mvSel()}
-function openMenu(t,p,end){if(!end)G.mode='pause';else G.mode='end';$('mT').textContent=t;$('mP').textContent=p;$('goB').textContent=end?'Play again':'Resume';$('reB').hidden=!!end;$('arB').hidden=!end;$('menu').hidden=false;$('menu').scrollTop=0;focI=0;ui()}
+function openMenu(t,p,end){if(!end)G.mode='pause';else G.mode='end';$('mT').textContent=t;$('mP').textContent=p;$('bindN').textContent='';$('goB').textContent=end?'Play again':'Resume';$('reB').hidden=!!end;$('arB').hidden=!end;$('menu').hidden=false;$('menu').scrollTop=0;focI=0;ui()}
 const pause=()=>{if(G.mode==='play')openMenu('Paused',G.practice?'Practice dummies respawn and do not fight back.':'Wave '+G.wave+' of '+WAVES.length)};
 function resume(){G.mode='play';$('menu').hidden=true;document.activeElement?.blur();ui()}
 $('goB').onclick=()=>{audio();if(G.mode!=='pause')reset();resume()};$('reB').onclick=()=>{audio();reset(G.practice);resume()};$('prB').onclick=()=>{audio();reset(true);resume()};$('pauseB').onclick=pause;
@@ -14,4 +28,5 @@ $('tune').innerHTML=TUNE.map(t=>`<label class="row"><span>${t[1]}<output id="o-$
 const showT=()=>{TUNE.forEach(t=>{$('t-'+t[0]).value=T[t[0]];$('o-'+t[0]).textContent=T[t[0]]});$('t-boxes').checked=T.boxes;$('t-god').checked=T.god};
 TUNE.forEach(t=>$('t-'+t[0]).oninput=e=>{T[t[0]]=+e.target.value;$('o-'+t[0]).textContent=T[t[0]];saveT()});
 for(const k of['boxes','god'])$('t-'+k).onchange=e=>{T[k]=e.target.checked;saveT()};
+$('rbB').onclick=()=>{resetBind();saveBind();$('bindN').textContent='Controller buttons are back to the defaults.';ui()};
 $('rsB').onclick=()=>{TUNE.forEach(t=>T[t[0]]=t[5]);T.boxes=T.god=false;showT();saveT()};showT();
