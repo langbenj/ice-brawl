@@ -30,16 +30,25 @@ function pose(S,dt){const v=S.st==='enter'&&S.wait>0?0:spd(S),st=S.st,el=(S.t0||
   if(S!==G.P){S.warn.visible=st==='wind';if(st==='wind')S.warn.scale.setScalar(.8+S.t/S.t0*1.1)}
   const rr={grab:1.75,camel:2.5*S.K.s,spin:2+S.K.s-1,sweep:1.35*S.K.s,axel:AXEL[S.lv||1].r,super:2.6}[st]||S.K.r;S.dbg.visible=T.boxes;S.dbg.position.set(S.x,.05,S.z);S.dbg.scale.setScalar(rr)}
 
-const cp=new THREE.Vector3(0,0,4),pv=new THREE.Vector3(),lk=new THREE.Vector3(),rp=new THREE.Vector3(),rl=new THREE.Vector3(0,.5,-2);let W=0,H=0,showK=0;
+const cp=new THREE.Vector3(0,0,4),pv=new THREE.Vector3(),lk=new THREE.Vector3(),rp=new THREE.Vector3(),rl=new THREE.Vector3(0,.5,-2);let W=0,H=0,showK=0,evK=0,evX=0,evZ=4,wideK=.5;
 function size(){W=innerWidth;H=innerHeight;ren.setPixelRatio(Math.min(devicePixelRatio||1,2));ren.setSize(W,H,false);cam.aspect=W/H;cam.updateProjectionMatrix()}
 addEventListener('resize',size);size();
-function camera(dt){const P=G.P;let tx=P.x+P.vx*.22,tz=P.z+P.vz*.22;const live=G.foes.filter(f=>!f.dead);if(live.length){let mx=0,mz=0,w=0;live.forEach(f=>{const q=1/(3+hyp(f.x-P.x,f.z-P.z));mx+=(f.x-P.x)*q;mz+=(f.z-P.z)*q;w+=q});const k=W>H?.25:.15;tx+=mx/w*k;tz+=mz/w*k}
-  const q=1-Math.exp(-dt*5);cp.x+=(tx-cp.x)*q;cp.z+=(tz-cp.z)*q;let D=W>H?21:clamp(13/cam.aspect,23,29),cx=cp.x,cz=cp.z;
+function camera(dt){const P=G.P,CA=calm?0:T.cine;let tx=P.x+P.vx*.22,tz=P.z+P.vz*.22;const live=G.foes.filter(f=>!f.dead);if(live.length){let mx=0,mz=0,w=0;live.forEach(f=>{const q=(f.st==='wind'?2.5:1)/(3+hyp(f.x-P.x,f.z-P.z));mx+=(f.x-P.x)*q;mz+=(f.z-P.z)*q;w+=q});const k=(W>H?.25:.15)*(1+CA*.5);tx+=mx/w*k;tz+=mz/w*k}
+  const q=1-Math.exp(-dt*5);cp.x+=(tx-cp.x)*q;cp.z+=(tz-cp.z)*q;let D=W>H?21:clamp(13/cam.aspect,23,29),cx=cp.x,cz=cp.z,hi=.8,bk=.62;const D0=D;
+  /* breathe: closer when fighting slowly at close quarters, wider at speed or when rivals are far off */
+  const nd=live.length?Math.min(...live.map(f=>hyp(f.x-P.x,f.z-P.z))):6;
+  wideK+=(clamp(spd(P)/T.speed*.6+(nd-3)/16,0,1)-wideK)*(1-Math.exp(-dt*1.8));D*=1+CA*(wideK*.26-.14);
+  /* moments: snap in, pan to whoever it happened to, then ease back out */
+  EV.t-=dt;const want=EV.t>0&&EV.who?EV.p*CA:0;evK+=(want-evK)*(1-Math.exp(-dt*(want>evK?12:3)));
+  if(want>0){const r=evK<.1?1:1-Math.exp(-dt*10);evX+=(EV.who.x-evX)*r;evZ+=(EV.who.z-evZ)*r}
+  if(evK>.002){const e=Math.min(1,evK*.9);cx+=(evX-cx)*e;cz+=(evZ-cz)*e;D*=1-.4*Math.min(1.2,evK);hi-=.14*Math.min(1,evK);bk+=.1*Math.min(1,evK)}
+  /* never lose the player: zoom back out first, then slide the frame over */
+  {const mx=.3*cam.aspect,my=W>H?.3:.2,dx=P.x-cx,dz=P.z-cz;D=Math.max(D,Math.min(D0*1.1,Math.max(Math.abs(dx)/mx,Math.abs(dz)/my)));cx+=dx-clamp(dx,-mx*D,mx*D);cz+=dz-clamp(dz,-my*D,my*D)}
   /* opponents arriving: pull back until both gates and the player are in frame */
   G.show-=dt;showK+=((G.show>0&&!calm?1:0)-showK)*(1-Math.exp(-dt*5));
-  if(showK>.002){const z0=-PR-3,z1=Math.max(P.z+2.5,-2),d=clamp(Math.max((z1-z0)*1.2,Math.max(29,Math.abs(P.x)*2+5)/(.8*cam.aspect)),24,72);D+=(d-D)*showK;cx+=(P.x*.15-cx)*showK;cz+=((z0+z1)/2+(z1-z0)*.05-cz)*showK}G.shake*=Math.exp(-dt*9);const s=G.shake*T.shake*.6;
+  if(showK>.002){const z0=-PR-3,z1=Math.max(P.z+2.5,-2),d=clamp(Math.max((z1-z0)*1.2,Math.max(29,Math.abs(P.x)*2+5)/(.8*cam.aspect)),24,72);D+=(d-D)*showK;hi+=(.8-hi)*showK;bk+=(.62-bk)*showK;cx+=(P.x*.15-cx)*showK;cz+=((z0+z1)/2+(z1-z0)*.05-cz)*showK}G.shake*=Math.exp(-dt*9);const s=G.shake*T.shake*.6;
   const lo=W>H?0:1.5; // on tall screens, lift the action above the thumbs
-  cam.position.set(cx+rnd(-s,s),D*.8+rnd(-s,s),cz+D*.62+lo);lk.set(cx+rnd(-s,s)*.3,.6,cz+lo);
+  cam.position.set(cx+rnd(-s,s),D*hi+rnd(-s,s),cz+D*bk+lo);lk.set(cx+rnd(-s,s)*.3,.6,cz+lo);
   /* wide establishing shot of the pit, then drop to the fight camera; steering skips it */
   const wide=ARk==='pit'&&!calm;if(G.mode==='play')G.intro=Math.max(0,G.intro-dt*(hyp(P.ix,P.iz)>.3?1.6:.5));else if(G.mode==='menu')G.intro=1;
   const k0=wide?clamp(G.intro*1.35,0,1):0,k=k0*k0*(3-2*k0);if(k>0){const f=clamp(1.6/cam.aspect,1,1.9);rp.set(Math.sin(G.time*.12)*3,15.5*f,29*f);cam.position.lerp(rp,k);lk.lerp(rl,k)}ringL.visible=k>.45;cam.lookAt(lk)}

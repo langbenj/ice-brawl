@@ -10,9 +10,12 @@ let AC=null;const audio=()=>{try{AC=AC||new (window.AudioContext||window.webkitA
 function snd(f,d,v,noise){if(!AC||AC.state!=='running')return;const t=AC.currentTime,g=AC.createGain();g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);g.connect(AC.destination);
   if(noise){const b=AC.createBuffer(1,AC.sampleRate*d,AC.sampleRate),a=b.getChannelData(0);for(let i=0;i<a.length;i++)a[i]=Math.random()*2-1;const s=AC.createBufferSource(),q=AC.createBiquadFilter();q.type='bandpass';q.frequency.value=f;s.buffer=b;s.connect(q);q.connect(g);s.start()}
   else{const o=AC.createOscillator();o.type='triangle';o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(f*.3,t+d);o.connect(g);o.start();o.stop(t+d)}}
+/* camera moments: something worth a look happened to `who`. p is 0 to 1 (how far to zoom and pan), t is seconds. A stronger moment replaces a weaker one */
+const EV={p:0,t:0,who:null};
+function cine(p,who,t){if(EV.t>0&&p<EV.p*.8)return;EV.p=Math.min(1,p);EV.t=t;EV.who=who}
 function feel(p){G.cheer=Math.min(1.3,G.cheer+p*.014);G.stop=Math.max(G.stop,clamp(p*.006,.03,.13));G.shake=Math.max(G.shake,clamp(p*.02,.1,.8));rumble(clamp(p/28,.2,1),90+p*7);snd(170-Math.min(p,30)*3,.18+p*.006,clamp(.15+p*.02,0,.6));snd(900,.08,.2,1)}
 
-function reset(practice){G.foes.forEach(drop);G.foes=[];drop(G.P);G.P=make('player',0,4);Object.assign(G,{wave:0,hype:0,chain:[],chainT:0,practice:!!practice,next:ARk==='pit'&&!calm?1.9:.6,slow:0,stop:0,kos:0,show:0,mode:'play',intro:ARk==='pit'&&!calm?1:0,cheer:1});
+function reset(practice){G.foes.forEach(drop);G.foes=[];EV.t=0;drop(G.P);G.P=make('player',0,4);Object.assign(G,{wave:0,hype:0,chain:[],chainT:0,practice:!!practice,next:ARk==='pit'&&!calm?1.9:.6,slow:0,stop:0,kos:0,show:0,mode:'play',intro:ARk==='pit'&&!calm?1:0,cheer:1});
   if(practice)G.next=.3;say(practice?'Practice':'Get moving',1.2)}
 function spawn(list){list.forEach((k,i)=>{const[x,z,vx,vz,wait]=AR.spot(i,list.length),e=make(k,x,z);e.vx=vx;e.vz=vz;e.f=Math.atan2(-x,-z);e.inv=.6;G.foes.push(e);
   if(wait!=null){setS(e,'enter',9);e.wait=wait;e.inv=9;G.show=Math.max(G.show,wait+.9);G.cheer=1.2;snd(90,.6,.3,1)}});snd(260,.4,.18)}

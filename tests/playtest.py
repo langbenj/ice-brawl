@@ -30,6 +30,10 @@ with sync_playwright() as p:
     # bot playthrough for stability + balance
     print(g.evaluate("""()=>{const X=__game,G=X.G,P=__p;__padOn=true;X.T.aggro=1;const r=[];for(const god of [true,false,false,false]){X.T.god=god;if(G.mode!=='play'){document.getElementById('goB').click()}document.getElementById('reB').click();G.practice=false;G.wave=0;let i=0;const K=['check','axel','camel','grab','spin'];
      for(;i<60*240&&G.mode==='play';i++){const t=G.foes.filter(e=>!e.dead).sort((a,b)=>Math.hypot(a.x-G.P.x,a.z-G.P.z)-Math.hypot(b.x-G.P.x,b.z-G.P.z))[0];P.axes[0]=P.axes[1]=0;P.buttons[7]={pressed:true,value:1};P.buttons[6]={pressed:false,value:0};if(t){const dx=t.x-G.P.x,dz=t.z-G.P.z,d=Math.hypot(dx,dz);P.axes[0]=dx/d;P.axes[1]=dz/d;if(i%25==0&&d<5)X.press(G.hype>=100?'super':d<2?K[3+(i/25%3|0)]:K[i/25%3|0])}X.frame(1/60,false);if(!isFinite(G.P.x)||Math.hypot(G.P.x,G.P.z)>16.1||G.foes.some(e=>!isFinite(e.x)||e.st!=='enter'&&Math.hypot(e.x,e.z)>16.1))return 'ESCAPE '+i}r.push([god,G.mode,G.wave,Math.round(i/60)+'s',G.P.hp,G.kos])}return r}"""))
+    print('camera',g.evaluate("""()=>{const X=__game,G=X.G,v=new THREE.Vector3(),K=['check','axel','grab','camel','spin','sweep'];X.T.aggro=1;X.T.god=true;if(G.mode!=='play')document.getElementById('goB').click();document.getElementById('reB').click();G.practice=false;G.wave=0;let n=0,lost=0,zoom=0,ev=0,was=0;
+     for(let i=0;i<60*90&&G.mode==='play';i++){const P=G.P,t=G.foes.filter(e=>!e.dead)[0];__p.axes[0]=__p.axes[1]=0;if(t){const d=Math.hypot(t.x-P.x,t.z-P.z)||1;__p.axes[0]=(t.x-P.x)/d;__p.axes[1]=(t.z-P.z)/d;if(i%30===0&&d<6)X.press(K[i/30%6])}
+      X.frame(1/60,false);camera(1/60);cam.updateMatrixWorld();v.set(P.x,.8,P.z).project(cam);if(G.intro<=0){n++;if(Math.abs(v.x)>.96||Math.abs(v.y)>.96)lost++;if(evK>.25)zoom++;if(EV.t>0&&was<=0)ev++;was=EV.t}}
+     return {playerOffScreen:lost,zoomedShare:+(zoom/n).toFixed(2),momentsPerMin:+(ev/n*3600).toFixed(1)}}"""))
     g.close()
     # remapping controller buttons, and that it survives a reload
     g=page(1280,720)
