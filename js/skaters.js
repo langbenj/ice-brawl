@@ -11,7 +11,7 @@ function make(kind,x,z){
   const K=kind==='player'?withStats(KIND.player):KIND[kind],g=new THREE.Group(),b=new THREE.Group(),m=mat(K.col),d=mat(0x26282b),l=mat(0xe3e6e8);g.add(b);
   const leg=s=>{const p=new THREE.Group();p.position.set(s*.2,.85,0);box(.24,.7,.28,d,0,-.38,0,p);box(.07,.12,.62,l,0,-.79,.05,p);b.add(p);return p};
   const arm=s=>{const p=new THREE.Group();p.position.set(s*.46,1.5,0);box(.2,.62,.22,m,0,-.28,0,p);box(.25,.25,.25,l,0,-.66,0,p);b.add(p);return p};
-  const S={kind,K,x,z,y:0,vx:0,vz:0,vy:0,f:0,hp:K.hp,st:'free',t:0,inv:0,hitS:new Set(),held:null,win:0,relock:0,cd:0,brace:0,ix:0,iz:0,hus:false,atkT:rnd(.5,1.9),orb:rnd(0,6.3),dir:Math.random()<.5?-1:1,g,b,m,stride:rnd(0,6),flash:0,lean:0,roll:0,spin:0,dead:false,px:x,pz:z,
+  const S={kind,K,x,z,y:0,vx:0,vz:0,vy:0,f:0,hp:K.hp,st:'free',t:0,inv:0,hitS:new Set(),held:null,item:null,wax:0,fire:0,shoved:0,win:0,relock:0,cd:0,brace:0,ix:0,iz:0,hus:false,atkT:rnd(.5,1.9),orb:rnd(0,6.3),dir:Math.random()<.5?-1:1,g,b,m,stride:rnd(0,6),flash:0,lean:0,roll:0,spin:0,dead:false,px:x,pz:z,
     LL:leg(-1),LR:leg(1),AL:arm(-1),AR:arm(1)};
   box(.68,.75,.4,m,0,1.25,0,b);box(.38,.38,.38,l,0,1.86,0,b);box(.4,.1,.2,d,0,1.88,.14,b);
   g.scale.setScalar(K.s);

@@ -23,18 +23,20 @@ const BLOCK=.55; // share of top speed while blocking
 function stepS(S,dt){
   const isP=S===G.P;S.t-=dt;S.cd-=dt;S.inv-=dt;S.win-=dt;S.relock-=dt;S.flash-=dt;
   if(S.st==='enter'){S.g.visible=S.wait<=.3;S.wait-=dt;if(S.wait<=0){S.x+=S.vx*dt;S.z+=S.vz*dt; // skating out of the tunnel: no walls, can't be hit
-      if(hyp(S.x,S.z)<PR-2.6){S.inv=.3;setS(S,'free',0)}}S.px=S.x;S.pz=S.z;return}
+      if(S.leap){S.y+=S.vy*dt;S.vy-=21*dt;if(S.y<=0){S.y=S.vy=0;S.leap=false;S.vx*=.4;S.vz*=.4;S.inv=.3;setS(S,'free',0);burst(S.x,.1,S.z,8,4)}}
+      else if(hyp(S.x,S.z)<PR+.3&&!S.landed){S.landed=true;if(holes)leapIn(S)}
+      else if(hyp(S.x,S.z)<PR-2.6){S.inv=.3;setS(S,'free',0)}}S.px=S.x;S.pz=S.z;return}
   if(S.st==='held'){const h=all().find(o=>o.held===S);if(h&&h.st==='spiral'){S.px=S.x;S.pz=S.z;return}setS(S,'hit',.3)} // holder was knocked loose
   if(S.held&&S.st!=='spiral')S.held=null;
-  const v=spd(S),top=T.speed*S.K.spd*(S.wantBrace&&S.st==='free'?BLOCK:S.hus?1.3:1);
-  let ix=S.ix,iz=S.iz,im=Math.min(1,hyp(ix,iz)),glide=T.glide,grip=T.grip*(S.K.turn||1)*(S.hus?.55:1);
+  const v=spd(S),top=T.speed*S.K.spd*(S.wax>0?1.25:1)*(S.wantBrace&&S.st==='free'?BLOCK:S.hus?1.3:1);
+  let ix=S.ix,iz=S.iz,im=Math.min(1,hyp(ix,iz)),glide=T.glide,grip=T.grip*(S.K.turn||1)*(S.hus?.55:1)*(S.fire>0?2.6:1);
   const free=S.st==='free';
   if(free){
     /* blocking: keep skating with the guard up, just slower */
     if(S.wantBrace){S.brace+=dt;if(v>top*1.1)burst(S.x,.05,S.z,1,2.4)}else S.brace=0;
     if(im>.05){
-      const a=Math.atan2(ix,iz),d=angD(S.f,a),turn=11*(S.K.turn||1)/(1+v*.055);S.f+=clamp(d,-turn*dt,turn*dt);S.lean+=(clamp(d,-1,1)*Math.min(v/top,1)*-.45-S.lean)*Math.min(1,dt*8);
-      const al=Math.max(.18,Math.cos(d)),[fx,fz]=fwd(S),p=T.push*(S.K.push||.75)*(S.hus?1.15:1)*im*al*clamp(1.25-v/top,0,1);
+      const a=Math.atan2(ix,iz),d=angD(S.f,a),turn=11*(S.K.turn||1)*(S.fire>0?1.6:1)/(1+v*.055);S.f+=clamp(d,-turn*dt,turn*dt);S.lean+=(clamp(d,-1,1)*Math.min(v/top,1)*-.45-S.lean)*Math.min(1,dt*8);
+      const al=Math.max(.18,Math.cos(d)),[fx,fz]=fwd(S),p=T.push*(S.K.push||.75)*(S.wax>0?1.4:1)*(S.hus?1.15:1)*im*al*clamp(1.25-v/top,0,1);
       S.vx+=(fx*.75+ix/hyp(ix,iz)*.25)*p*dt;S.vz+=(fz*.75+iz/hyp(ix,iz)*.25)*p*dt;
       if(Math.cos(d)<-.3&&v>2)glide+=2.2}
     else{S.lean*=1-dt*6}
@@ -76,7 +78,7 @@ function stepS(S,dt){
   const R=S.K.r;AR.bound(S,bump);
   for(const p of AR.posts){const dx=S.x-p[0],dz=S.z-p[1],d=hyp(dx,dz);if(d<p[2]+R&&d>.01&&S.y<1.4)bump(dx/d,dz/d,p[2]+R-d)}
   if(S.st==='spiral'&&S.held)swing(S,dt);
-  if(S.y<=0&&S.st!=='down'&&hyp(S.x-S.px,S.z-S.pz)>.25){const [fx,fz]=fwd(S);for(const s of[-.17,.17])mark(S.px+fz*s,S.pz-fx*s,S.x+fz*s,S.z-fx*s);S.px=S.x;S.pz=S.z}else if(S.y>0){S.px=S.x;S.pz=S.z}
+  if(S.y<=0&&S.st!=='down'&&hyp(S.x-S.px,S.z-S.pz)>.25){const [fx,fz]=fwd(S);if(!wet(S.x,S.z))for(const s of[-.17,.17])mark(S.px+fz*s,S.pz-fx*s,S.x+fz*s,S.z-fx*s);S.px=S.x;S.pz=S.z}else if(S.y>0){S.px=S.x;S.pz=S.z}
 }
 function pairs(){const A=all();for(let i=0;i<A.length;i++)for(let j=i+1;j<A.length;j++){const a=A[i],b=A[j];if(a.dead&&b.dead||a.st==='enter'||b.st==='enter'||a.st==='counter'||b.st==='counter'||a.st==='held'||b.st==='held'||Math.abs(a.y-b.y)>.9)continue;const dx=b.x-a.x,dz=b.z-a.z,d=hyp(dx,dz)||.01,m=a.K.r+b.K.r+(a.st==='check'||b.st==='check'?.25:0);if(d>m)continue;
   const nx=dx/d,nz=dz/d,cl=(a.vx-b.vx)*nx+(a.vz-b.vz)*nz;
@@ -87,6 +89,7 @@ function pairs(){const A=all();for(let i=0;i<A.length;i++)for(let j=i+1;j<A.leng
   if(bowl(a,b,nx,nz)||bowl(b,a,-nx,-nz))continue;
   if(a.st==='down'||b.st==='down'||a.dead||b.dead)continue;
   const ma=a.K.mass,mb=b.K.mass,o=a.K.r+b.K.r-d;if(o>0){a.x-=nx*o*mb/(ma+mb);a.z-=nz*o*mb/(ma+mb);b.x+=nx*o*ma/(ma+mb);b.z+=nz*o*ma/(ma+mb)}
+  if(cl>1.5&&(a===G.P||b===G.P))a.shoved=b.shoved=.9;
   if(cl>0){const J=1.3*cl/(1/ma+1/mb);a.vx-=J/ma*nx;a.vz-=J/ma*nz;b.vx+=J/mb*nx;b.vz+=J/mb*nz}}}
 
 function ai(e,dt){if(e.st==='enter'){const s=e.wait<=0?1/7:0;e.ix=e.vx*s;e.iz=e.vz*s;return}
@@ -98,7 +101,7 @@ function ai(e,dt){if(e.st==='enter'){const s=e.wait<=0?1/7:0;e.ix=e.vx*s;e.iz=e.
   if(e.atkT<=0&&!e.hunt&&busy<(G.wave>2?3:2)&&!P.dead){e.hunt=true;const A=e.K.atk;e.plan=A[Math.random()*A.length|0];e.huntT=4}
   let tx,tz;
   if(e.hunt){e.huntT-=dt;const ld=clamp(d/12,0,.6);tx=P.x+P.vx*ld;tz=P.z+P.vz*ld;
-    const far=e.plan!=='spin',ok=far?d<8&&d>2.5:d<1.9*e.K.s+.3;
+    const far=e.plan!=='spin',ok=far?d<8&&d>2.5:d<1.9*e.K.s+.3;if(holes&&far&&ok&&wetPath(e,P)){e.hunt=false;e.atkT=.5;return}
     if(ok){e.hunt=false;setS(e,'wind',(far?.62:.55)/Math.sqrt(clamp(T.aggro,.6,1.8)));snd(far?520:640,.15,.12);return}
     if(far&&d<2.5){tx=e.x-dx;tz=e.z-dz}
     if(e.huntT<0){e.hunt=false;e.atkT=rnd(.5,1.5)}}
@@ -106,4 +109,5 @@ function ai(e,dt){if(e.st==='enter'){const s=e.wait<=0?1/7:0;e.ix=e.vx*s;e.iz=e.
   let ax=tx-e.x,az=tz-e.z,l=hyp(ax,az)||1,m=clamp(l/2.5,0,1);ax=ax/l*m;az=az/l*m;
   for(const f of G.foes)if(f!==e&&!f.dead){const qx=e.x-f.x,qz=e.z-f.z,q=hyp(qx,qz);if(q<2.6&&q>.01){ax+=qx/q*(2.6-q)*.5;az+=qz/q*(2.6-q)*.5}}
   for(const p of AR.posts){const qx=e.x-p[0],qz=e.z-p[1],q=hyp(qx,qz);if(q<2.8){ax+=qx/q*.9;az+=qz/q*.9}}
+  if(holes)[ax,az]=avoidWater(e,ax,az);
   l=hyp(ax,az);if(l>1){ax/=l;az/=l}e.ix=ax;e.iz=az}

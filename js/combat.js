@@ -1,6 +1,6 @@
 /* ---------- combat ---------- */
 const fwd=S=>[Math.sin(S.f),Math.cos(S.f)], spd=S=>hyp(S.vx,S.vz);
-const LABEL={check:'Body check',spin:'Blade spin',axel:'Axel slam',spiral:'Death spiral',camel:'Flying camel',sweep:'Leg sweep',super:'Showstopper',board:'Board slam',bowl:'Pile-up',counter:'Counter'};
+const LABEL={check:'Body check',spin:'Blade spin',axel:'Axel slam',spiral:'Death spiral',camel:'Flying camel',sweep:'Leg sweep',super:'Showstopper',board:'Board slam',bowl:'Pile-up',counter:'Counter',item:'Crowd gift',ice:'Ice bath'};
 function credit(k){if(k==='super'&&G.chain[G.chain.length-1]===k){G.chainT=2.6;return}
   G.chain.push(k);if(G.chain.length>12)G.chain.shift();G.chainT=2.6;
   const last=G.chain.slice(-4,-1);const fresh=!last.includes(k);if(k!=='super')G.hype=clamp(G.hype+(fresh?13:4)*G.P.K.hype,0,100);return fresh}
@@ -12,7 +12,7 @@ function hurt(v,dmg,dx,dz,kb,o={}){
     dmg*=.25;kb*=.3;o.down=false;o.light=true}
   if(o.src){dmg*=o.src.K.dmg||1;kb*=o.src.K.kb||1}
   const stg=v.K.stagger||1;kb*=stg;dmg=Math.round(dmg*(v===G.P?1:T.hit));if(isP&&T.god)dmg=0;
-  v.hp-=dmg;v.flash=.12;kb/=v.K.mass;v.vx=v.vx*.3+dx*kb;v.vz=v.vz*.3+dz*kb;v.lastBy=o.src;
+  v.hp-=dmg;v.flash=.12;kb/=v.K.mass;v.vx=v.vx*.3+dx*kb;v.vz=v.vz*.3+dz*kb;v.lastBy=o.src;v.shoved=1.2;
   pop(v.x,2.3*v.K.s,v.z,dmg);burst(v.x,1,v.z,6+dmg*.3|0,4+kb*.25);
   if(o.src===G.P)credit(o.kind);
   feel(dmg+kb*.3);
@@ -23,7 +23,7 @@ function hurt(v,dmg,dx,dz,kb,o={}){
   else if(!o.light||v.K.mass<1.5&&!v.brace){setS(v,'hit',(.28+kb*.02)*stg);v.slam=kb>7}
   return true}
 function ko(v){cine(1,v,v===G.P?1.9:G.foes.some(f=>f!==v&&!f.dead)?1.1:1.8);v.hp=0;v.dead=true;setS(v,'down',9);v.slam=false;v.fade=1.6;G.shake=.7;G.cheer=1.5;snd(480,1.1,.16,1);snd(900,.8,.08,1);
-  if(v===G.P){G.mode='over';G.slow=1;say('Knocked out',2);setTimeout(()=>{if(G.mode==='over')openMenu('Knocked out','You reached wave '+(G.wave||1)+' of '+WAVES.length+'. Keep your speed up and block checks just before they land to counter them.',true)},1800)}
+  if(v===G.P){G.mode='over';G.slow=1;say(v.sunk?'Through the ice':'Knocked out',2);setTimeout(()=>{if(G.mode==='over')openMenu(v.sunk?'Through the ice':'Knocked out','You reached wave '+(G.wave||1)+' of '+WAVES.length+'. '+(v.sunk?'Stay clear of the holes, and get off the water before your skates burn out.':'Keep your speed up and block checks just before they land to counter them.'),true)},1800)}
   else{G.kos++;if(!G.foes.some(f=>!f.dead)){G.slow=.7;if(G.practice)G.next=1.5;else if(G.wave>=WAVES.length){say('Rink cleared',3);G.mode='won';setTimeout(()=>{if(G.mode==='won')openMenu('Rink cleared','You knocked out all '+G.kos+' skaters. Try turning up enemy aggression.',true)},2600)}else{say('Wave cleared');G.next=2.2;G.P.hp=Math.min(G.P.K.hp,G.P.hp+35)}}}}
 function setS(S,st,t){S.st=st;S.t=t;S.t0=t;S.hitS.clear();S.slam=false;S.supering=false;S.spin=0;if(st!=='free')S.brace=0}
 function near(S,range,cone,dir){let best=null,bs=1e9;for(const e of(S===G.P?G.foes:[G.P])){if(e.dead||e.st==='down'||e.st==='enter')continue;const d=hyp(e.x-S.x,e.z-S.z);if(d>range)continue;const a=Math.abs(angD(dir,Math.atan2(e.x-S.x,e.z-S.z)));if(a>cone)continue;const s=d+a*3;if(s<bs){bs=s;best=e}}return best}
@@ -41,6 +41,7 @@ function act(S,k,dir){ // dir: world angle or null
   if(k==='super'&&(G.hype<100||!isP))return false;
   const tgt=isP?near(S,k==='grab'?3.4:9,k==='grab'?1.9:.25+T.assist*.6,a):G.P;
   if(tgt&&(k==='grab'||k==='check'||k==='axel'||k==='sweep'||k==='camel')){const ld=k==='grab'?0:.18,ta=Math.atan2(tgt.x+tgt.vx*ld-S.x,tgt.z+tgt.vz*ld-S.z);a=isP?a+angD(a,ta)*(k==='grab'?1:T.assist):ta}
+  if(k==='item'){if(!S.item)return false;useItem(S,a);return true}
   const sx=Math.sin(a),cz=Math.cos(a);
   if(k==='grab'){setS(S,'grab',.34);S.pow=v;S.f=a;const p=tgt?4:2;S.vx=S.vx*.7+sx*p;S.vz=S.vz*.7+cz*p;snd(700,.07,.08,1)}
   if(k==='camel'){setS(S,'camel',.74);S.pow=v;S.f=a;const p=Math.max(v*.9,5)+3;S.vx=sx*p;S.vz=cz*p;S.vy=6.5;S.y=.01;snd(2100,.5,.16,1);burst(S.x,.1,S.z,6,3)}

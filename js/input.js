@@ -1,7 +1,7 @@
 /* ---------- input ---------- */
 const keys={},hold={},buf={k:null,t:0,dir:null};let dev=matchMedia('(pointer:coarse)').matches?'touch':'key';
 const press=(k,dir=null)=>{buf.k=k;buf.t=.2;buf.dir=dir};
-const KEY={KeyJ:'grab',KeyK:'check',KeyY:'camel',KeyU:'spin',KeyI:'axel',Space:'axel',KeyO:'sweep',KeyH:'super',Enter:'super'};
+const KEY={KeyJ:'grab',KeyK:'check',KeyY:'camel',KeyU:'spin',KeyI:'axel',Space:'axel',KeyO:'sweep',KeyE:'item',KeyH:'super',Enter:'super'};
 addEventListener('keydown',e=>{if(e.target.type==='range')return;setDev('key');if(binding){if(e.code==='Escape'){e.preventDefault();closeBind()}return}if(G.mode==='play'&&/Arrow|Space|Enter/.test(e.code))e.preventDefault();if(e.repeat)return;keys[e.code]=1;
   if(G.mode==='play'){if(KEY[e.code])press(KEY[e.code]);if(e.code==='Escape'||e.code==='KeyP')pause()}else if(G.mode==='pause'&&(e.code==='Escape'||e.code==='KeyP'))resume()});
 addEventListener('keyup',e=>{keys[e.code]=0});addEventListener('blur',()=>{for(const k in keys)keys[k]=0;if(G.mode==='play')pause()});
@@ -19,9 +19,10 @@ addEventListener('contextmenu',e=>e.preventDefault());
 
 /* gamepad: hockey layout. BIND maps each action to standard button numbers and is saved on this device.
    Start always pauses. */
-const BIND0={hustle:[7,10],brace:[6],check:[],grab:[2],camel:[5],spin:[3],axel:[0],sweep:[1],super:[4]};
+const BIND0={hustle:[7,10],brace:[6],check:[],grab:[2],camel:[5],spin:[3],axel:[0],sweep:[1],item:[],super:[4]};
 const BIND={},resetBind=()=>{for(const k in BIND0)BIND[k]=[...BIND0[k]]};resetBind();
 try{const s=JSON.parse(localStorage.getItem('icebrawl-pad')||'null');if(s?.mod&&!s.super?.length)s.super=s.mod; // older saves had a trick stick button, which was half of the showstopper
+  if(s&&!s.item)s.item=[];
   const n=s?Object.keys(BIND0).flatMap(k=>s[k]):[];
   if(s&&n.every(i=>Number.isInteger(i)&&i>=0&&i<16&&i!==9)&&new Set(n).size===n.length&&Object.keys(BIND0).every(k=>Array.isArray(s[k])&&(s[k].length||!BIND0[k].length)))for(const k in BIND0)BIND[k]=s[k]}catch(e){}
 const saveBind=()=>{try{localStorage.setItem('icebrawl-pad',JSON.stringify(BIND))}catch(e){}};
@@ -45,8 +46,8 @@ function pollPad(){let list=[];try{list=navigator.getGamepads?[...navigator.getG
   if(G.mode==='play'){
     if(rl<.35)pad.armed=true;
     if(rl>.62&&pad.armed){pad.armed=false; // right stick flick
-      press('check',Math.atan2(rx,ry)+camYaw)}
-    for(const k of['axel','sweep','spin','grab','camel','check','super'])if(tap(k))press(k);
+      press(G.P.item&&G.P.st!=='spiral'?'item':'check',Math.atan2(rx,ry)+camYaw)}
+    for(const k of['axel','sweep','spin','grab','camel','check','item','super'])if(tap(k))press(k);
     if(hit(9))pause();
   }else{const f=foc();pad.nav-=1/60;const dy=(B[13]||ly>.6)?1:(B[12]||ly<-.6)?-1:0,dx=(B[15]||lx>.7)?1:(B[14]||lx<-.7)?-1:0;
     if(!dy&&!dx)pad.nav=0;else if(pad.nav<=0){pad.nav=pad.held?.11:.3;if(dy||cur().type!=='range')focI=(focI+(dy||dx)+f.length)%f.length;else if(dx){dx>0?cur().stepUp():cur().stepDown();cur().dispatchEvent(new Event('input'))}mvSel()}

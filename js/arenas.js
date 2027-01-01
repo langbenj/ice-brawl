@@ -9,7 +9,7 @@ const BOARD={steel:[1.3,'Steel!'],rust:[1.15,'Rusty iron!'],timber:[1,'Boards!']
   const tex=(w,h,f)=>{const c=document.createElement('canvas');c.width=w;c.height=h;f(c.getContext('2d'),w,h);const t=new THREE.CanvasTexture(c);t.anisotropy=4;return t};
   const B=(w,h,d,m,x,y,z,p=GP)=>{const b=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);b.position.set(x,y,z);p.add(b);return b};
   /* ice: cold, scuffed, frosted at the rim */
-  const ice=new THREE.Mesh(new THREE.CircleGeometry(PR+.2,72),mat(0xffffff,{map:tex(1024,1024,(g,w)=>{const q=g.createRadialGradient(w/2,w/2,60,w/2,w/2,w/2);q.addColorStop(0,'#dfeaf1');q.addColorStop(.75,'#bccfdb');q.addColorStop(.95,'#c9d8e1');q.addColorStop(1,'#f4f8fa');g.fillStyle=q;g.fillRect(0,0,w,w);
+  const ice=new THREE.Mesh(new THREE.CircleGeometry(PR+.2,72),iceMat(0xffffff,{map:tex(1024,1024,(g,w)=>{const q=g.createRadialGradient(w/2,w/2,60,w/2,w/2,w/2);q.addColorStop(0,'#dfeaf1');q.addColorStop(.75,'#bccfdb');q.addColorStop(.95,'#c9d8e1');q.addColorStop(1,'#f4f8fa');g.fillStyle=q;g.fillRect(0,0,w,w);
     for(let i=0;i<170;i++){g.strokeStyle=`rgba(${i%3?'255,255,255':'120,150,170'},${rnd(.15,.5)})`;g.lineWidth=rnd(.6,2);g.beginPath();const a=rnd(0,6.3);g.arc(rnd(0,w),rnd(0,w),rnd(40,420),a,a+rnd(.3,1.3));g.stroke()}})}));
   ice.rotation.x=-Math.PI/2;ice.receiveShadow=true;GP.add(ice);
   const fl=new THREE.Mesh(new THREE.RingGeometry(PR,30,64),mat(0x3a3632));fl.rotation.x=-Math.PI/2;fl.position.y=-.02;GP.add(fl);
