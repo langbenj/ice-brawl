@@ -1,0 +1,96 @@
+/* ---------- the kitten: the player's look ----------
+   Only what you see. The game still moves the player's plain body `S.b` (lean, spin, flips, falls); the kitten rides on it, and
+   this file poses its own joints to match the move. Model and skins are base64 scripts in assets/, so index.html works from disk too.
+   Until they have loaded, or if they never do, the player keeps the blocky skater */
+const KITTEN={glb:'',mask:'',skins:{}};
+/* name, fur length, strand thickness */
+const CATS={original:['Original',1,1],siamese:['Siamese',.62,.95],'maine-coon':['Maine Coon',1.35,.9],bengal:['Bengal',.5,.95],'british-shorthair':['British Shorthair',.8,1.12],persian:['Persian',1.55,.88]};
+let CAT=null,catK='original';try{const k=localStorage.getItem('icebrawl-cat');if(CATS[k])catK=k}catch(e){}
+const addJs=src=>new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=()=>no(Error('could not load '+src));document.head.append(s)});
+const catTex=src=>new Promise((ok,no)=>new THREE.TextureLoader().load(src,t=>{t.flipY=false;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=4;ok(t)},undefined,no));
+async function catSkin(k){catK=k;try{localStorage.setItem('icebrawl-cat',k)}catch(e){}if(!CAT)return;
+  if(!CAT.maps[k]){if(!KITTEN.skins[k])await addJs('assets/cat-'+k+'.js');CAT.maps[k]=await catTex(KITTEN.skins[k])}
+  if(catK!==k)return;CAT.body.material.map=CAT.fur.shell.material.map=CAT.maps[k];CAT.fur.uniforms.furLength.value=CATS[k][1];CAT.fur.uniforms.thick.value=CATS[k][2];CAT.tufts.visible=k==='maine-coon'}
+const catReady=(async()=>{
+  await addJs('assets/kitten.js');const bytes=Uint8Array.from(atob(KITTEN.glb),c=>c.charCodeAt(0));KITTEN.glb='';
+  const bitmap=window.createImageBitmap;window.createImageBitmap=undefined; // textures as plain images, which every host allows
+  let gl;try{gl=await new Promise((ok,no)=>new THREE.GLTFLoader().parse(bytes.buffer,'',ok,no))}finally{window.createImageBitmap=bitmap}
+  const c={g:new THREE.Group(),B:{},at:{},sp:{},maps:{},rest:{},off:0,yaw:0,t:0,cap:18};gl.scene.traverse(o=>{if(o.isBone)c.B[o.name]=o;if(o.name==='EarTufts')c.tufts=o;if(o.isMesh){o.castShadow=true;o.frustumCulled=false;if(o.geometry.attributes._fur)c.body=o}});
+  c.body.material.map.encoding=THREE.LinearEncoding;c.maps.original=c.body.material.map; // the game draws colours as they are
+  const mask=await catTex(KITTEN.mask);c.fur=growFur(c.body,mask,{layers:18});if(matchMedia('(pointer:coarse)').matches)c.cap=12;
+  c.body.skeleton.bones.forEach((b,i)=>{c.rest[b.name]=new THREE.Vector3().setFromMatrixPosition(new THREE.Matrix4().copy(c.body.skeleton.boneInverses[i]).invert());c.at[b.name]=[0,0,0]});
+  /* points that must not sink into the ice: blades first, then head and seat */
+  c.pts=[['LeftFoot',.17,-.945,.33],['LeftFoot',.17,-.945,-.1],['RightFoot',-.17,-.945,.33],['RightFoot',-.17,-.945,-.1],['Head',0,.55,-.25],['Head',0,.9,0],['Head',.4,.5,0],['Head',-.4,.5,0],['Head',0,.35,.46],['Hips',0,-.38,-.2],['LeftHand',.62,-.2,.2],['RightHand',-.62,-.2,.2]].map(([n,x,y,z])=>[c.B[n],new THREE.Vector3(x,y,z).sub(c.rest[n])]);
+  for(const m of[c.body.material,c.fur.shell.material])m.color.setScalar(1.2); // white fur should read as white under the arena lights
+  c.g.add(gl.scene);c.g.scale.setScalar(CATK);CAT=c;await catSkin(catK).catch(()=>catSkin('original'));wearCat(G.P);return true})().catch(e=>{console.warn('Kitten not loaded, keeping the blocky skater.',e.message);return false});
+const CATK=1.11; // model size to game size
+function wearCat(S){if(!CAT||S.kind!=='player')return;S.b.traverse(o=>{if(o.isMesh&&o.parent!==CAT.g&&!(S.flames||[]).includes(o))o.visible=false});S.b.add(CAT.g);S.cat=CAT;CAT.off=0;CAT.yaw=S.f;for(const k in CAT.sp)CAT.sp[k].v=0}
+/* a loose spring, for everything that trails behind */
+function catSpring(c,k,to,dt,w=9,z=.35){const s=c.sp[k]||(c.sp[k]={x:to,v:0}),h=Math.min(dt,.05)/4;for(let i=0;i<4;i++){s.v+=(w*w*(to-s.x)-2*z*w*s.v)*h;s.x+=s.v*h}return s.x}
+/* the joint angles for what the skater is doing. Angles are radians: arms and legs swing forward with -x; arms go up, legs go out, with z.
+   arm/leg set both sides, mirrored; L and R then change one side. The kitten's left is the game's +x side */
+function catPose(S,v,el,p){const o={},arm=(x,y,z,ex=0,ey=0,ez=0)=>{o.LeftArm=[x,y,z];o.RightArm=[x,-y,-z];o.LeftForeArm=[ex,ey,ez];o.RightForeArm=[ex,-ey,-ez]},leg=(x,k=0,z=0)=>{o.LeftUpLeg=[x,0,z];o.RightUpLeg=[x,0,-z];o.LeftLeg=[k,0,0];o.RightLeg=[k,0,0]},
+    L=(x,k=0,z=0)=>{o.LeftUpLeg=[x,0,z];o.LeftLeg=[k,0,0]},R=(x,k=0,z=0)=>{o.RightUpLeg=[x,0,-z];o.RightLeg=[k,0,0]},st=S.st,sm=st==='super'?SHOW[S.sn].m:null,ck=st==='counter'?S.ck:null,T0=G.time;
+  o.flat=1;o.flare=0;o.push=[0,0];o.Head=[clamp(-p*.85,-.9,.5),0,0];
+  /* skating: push off from side to side; coasting holds a low glide */
+  {const go=hyp(S.ix,S.iz)>.1,c=Math.min(1,v/6),s=Math.sin(S.stride)*c*(go?1:.12),l=Math.max(0,s),r=Math.max(0,-s),q=.16+.30*c+(S.hus?.14:0);
+    o.Hips=[.05+c*.06,s*.14,-s*.10];o.Spine=[.04,-s*.14,s*.05];o.Head[1]=-s*.05;
+    L(-q+l*(q+.55),q*1.25-l*.3,l*.34);R(-q+r*(q+.55),q*1.25-r*.3,r*.34);o.push=[l,r];
+    o.LeftArm=[-s*.85,0,.12+c*.12];o.RightArm=[s*.85,0,-.12-c*.12];o.LeftForeArm=[-.25,-.25,0];o.RightForeArm=[-.25,.25,0];
+    if(v<.6&&!go){o.Head[1]=Math.sin(T0*.7)*.15;o.Spine[0]=Math.sin(T0*2)*.03}}
+  if(S.brace>0){arm(-1.2,-.5,.25,-.55,-.65,.25);leg(-.45,.7,.14);o.Head=[.18,-.3,0];o.Spine=[.22,0,0];o.tuck=1}
+  if(st==='check'){arm(-.5,-.4,-.1,-1,-.5);L(-.75,.8);R(.55,.25,.1);o.push=[0,1];o.Spine=[.1,.5,0];o.Head=[-.5,-.45,0]}
+  if(st==='spin'){arm(-.2,0,.75);L(0,0,1.15);R(-.15,.2);o.push=[1,0];o.flare=.8}
+  if(st==='axel'){arm(-.95,-.5,-.15,-.5,-.9);L(.05,0,-.1);R(-.35,.5,-.1);o.flare=.7;o.flat=0}
+  if(st==='land'||st==='wob'&&S.out){arm(0,0,.6);L(-.6,.7);R(.6,.2,.15);o.push=[0,1];o.flare=.3}
+  if(st==='sweep'){arm(.3,0,.5);L(-1.45,.05,.15);R(-1.25,2.1,.15);o.Head[0]=.1;o.flare=.35;o.push=[1,0]}
+  if(st==='throw'){L(-.7,.6);R(.35,.3,.1);o.push=[0,1];o.LeftArm=[-2.6+Math.min(1,el/.16)*3.2,0,.3];o.RightArm=[-.9,0,-.3];o.Spine=[0,.45-Math.min(1,el/.16)*.9,0]}
+  if(st==='use'){o.LeftArm=[-2.5,0,.35];o.Head[0]-=.25}
+  if(st==='wob'&&!S.out){const q=T0*15;arm(Math.sin(q)*.9,0,.75);o.RightArm[0]*=-1;leg(-.35,.6,.3);o.Head=[.1,0,Math.sin(q*.8)*.2]}
+  if(st==='hit'){arm(-1,0,.7);L(-.7,.3,.15);R(-.3,.5,.1);o.Head=[.55,0,.15];o.flat=0;o.flare=.3}
+  if(st==='down'){arm(-.2,0,.75);L(-.55,.5,.35);R(-.2,.15,.4);o.Head=[.25,.2,0];o.Hips=[0,0,0];o.Spine=[.1,0,0];o.flat=0;o.splay=1;o.flare=.35}
+  if(st==='grab'){arm(-1.45,-.25,-.1);L(-.7,.6);R(.4,.3,.1);o.push=[0,1];o.Head[0]-=.1}
+  if(st==='spiral'){arm(-1.35,-.3,-.1);L(-.9,1,.1);R(-.35,.9,.25);o.Spine=[-.15,0,0];o.flare=.55}
+  if(st==='held'){const q=T0*13;arm(-2.5,0,.5);L(-.2+Math.sin(q)*.35,.3,.2);R(-.2-Math.sin(q)*.35,.3,.2);o.Head=[.4,0,0];o.flat=0;o.flare=.5}
+  if(S.dog){const q=T0*31;o.LeftArm=[Math.cos(q)*1.3-1.3,0,.6];o.RightArm=[-Math.cos(q)*1.3-1.3,0,-.6];L(Math.sin(q),.3);R(-Math.sin(q),.3);o.Head=[0,0,Math.sin(q*.7)*.4];o.flat=0;o.flare=.6}
+  if(ck==='matador'){arm(0,0,1);L(-.3,.3);R(.35,.1,.2);o.flare=.6}
+  if(ck==='flipkick'){arm(-2.2,0,.5);L(-.45,.2);R(-1.5,0);o.flat=0;o.flare=.6}
+  if(ck==='stomp'){arm(-2.2,0,.6);S.vy>0?leg(-1.3,1.5,.1):leg(-.1,0,.05);o.flat=0;o.flare=.7}
+  if(st==='camel'||sm==='camel'){arm(0,0,.6);R(-1.2,.1);L(.35,0,.05);o.push=[1,0];o.Hips=[-.05,0,0];o.Spine=[.05,0,0];o.Head=[-.95,0,0];o.flare=.4}
+  if(sm==='whirl'){arm(-.25,0,1.75,0,0,.45);L(0,.1);R(-.95,1.35,.25);o.Head[0]=-.2;o.flare=.9}
+  if(sm==='backflip'){arm(-1,-.3,0,-.7);leg(-1.5,1.9,.05);o.Head=[.35,0,0];o.flat=0;o.flare=.6}
+  if(sm==='cartwheel'){arm(0,0,1.9);leg(0,0,.95);o.Head=[0,0,0];o.flat=0;o.flare=.8}
+  if(sm==='duck'){arm(-1.35,-.2,.1);R(-1.35,2.15,.1);L(-1.5,.05,.05);o.push=[1,0];o.Spine=[.25,0,0];o.flare=.8}
+  if(sm==='finale'){arm(0,0,1.15);L(-.85,.1,.1);R(.85,.1,.1);o.Head=[-.1,0,0];o.flat=0;o.flare=.9}
+  if(sm==='bow'){const b=S.sT>.15;L(-.1);R(.3,.1,.1);o.push=[0,1];o.LeftArm=b?[-.9,-.7,-.2]:[0,0,1];o.RightArm=[0,0,-1];o.Head=[b?.15:-.3,0,0]}
+  return o}
+const catV=new THREE.Vector3(),catQ=new THREE.Quaternion();
+/* called at the end of pose(), once the game has placed the plain body */
+function poseCat(S,dt){const c=S.cat,B=c.B,at=c.at,b=S.b,v=S.st==='enter'&&S.wait>0?0:spd(S),p=b.rotation.x,o=catPose(S,v,(S.t0||0)-S.t,p),sm=S.st==='super'?SHOW[S.sn]:null,flip=sm&&sm.vy||S.st==='counter'&&S.ck==='flipkick',air=S.y>.02||flip||S.st==='held'||S.dog;c.t+=dt;
+  /* standing foot stays flat on the ice however the body leans; a pushing foot points its toe */
+  if(o.flat)[['Left',0],['Right',1]].forEach(([s,i])=>{const q=clamp(-(p+o.Hips[0]+o[s+'UpLeg'][0]+o[s+'Leg'][0]),-.75,.75);o[s+'Foot']=[q*(1-o.push[i])+.35*o.push[i],0,0]});
+  const k=1-Math.exp(-dt*(S.st==='throw'||S.st==='check'?30:17)),set=(n,x,y,z)=>{at[n][0]=x;at[n][1]=y;at[n][2]=z};
+  /* the fight camera is high: lift the chin, most of all when facing it, or all you see is forehead */
+  if(!air&&!['down','camel'].includes(S.st)&&!(sm&&(sm.m==='camel'||sm.m==='bow'))){const l=.28+.22*Math.cos(S.f+S.spin-Math.atan2(cam.position.x-S.x,cam.position.z-S.z));o.Head[0]-=l*.76;o.neck=[-l*.24,0,0]}
+  for(const n in at){const g=o[n]||[0,0,0],a=at[n];for(let i=0;i<3;i++)a[i]+=(g[i]-a[i])*k}
+  /* skirt, tail, wings and ears trail behind: turning swings them, spinning and jumping throws them out */
+  const face=S.f+S.spin,turn=clamp(angD(c.yaw,face)/Math.max(dt,.004),-26,26);c.yaw=face;
+  const fl=clamp(catSpring(c,'flare',Math.max(o.flare,Math.min(.85,Math.abs(turn)*.03)),dt,11,.5),-.1,1),sw=clamp(catSpring(c,'sway',clamp(-turn*.05,-.9,.9)-at.Hips[1]*1.2,dt,8),-1.2,1.2),up=clamp(catSpring(c,'up',S.y>.02?clamp(-S.vy*.08,-.5,.7):0,dt,10,.5),-.6,.9),t=c.t;
+  const l=at.LeftUpLeg,r=at.RightUpLeg,fw=Math.max(0,-Math.min(l[0],r[0])),bk=Math.max(0,l[0],r[0]),wind=Math.min(.35,v*.025),lift=Math.max(fl*.9,up);
+  set('SkirtFront',-Math.max(fw*.62,lift*.9)+wind*.5,0,sw*.06);set('SkirtBack',Math.max(bk*.75,lift*.9,wind),0,sw*.06);set('SkirtLeft',0,0,Math.max(l[2],0)*.8+lift*.85);set('SkirtRight',0,0,Math.min(r[2],0)*.8-lift*.85);
+  for(let i=1;i<5;i++)set('Tail'+i,(i===1?.12+wind:-.05+wind*.4)+up*.25+(o.splay?.15:0),sw*.28+Math.sin(t*1.9-i*.7)*.08,Math.sin(t*1.3-i*.6)*.05);
+  const flap=S.y>.02?Math.sin(t*24)*.4:Math.sin(t*3.2)*.07,w=(o.tuck?.35:0)+wind*.8+fl*.15-(o.splay?.5:0);set('LeftWing',0,w,flap+fl*.15);set('RightWing',0,-w,-flap-fl*.15);set('LeftWingTip',0,w*.5,flap*.8);set('RightWingTip',0,-w*.5,-flap*.8);
+  const ear=-wind*.8-fl*.12-up*.2+(S.st==='hit'||S.st==='held'||S.brace>0?-.3:0)+Math.sin(t*2.6)*.03;set('LeftEar',ear,0,0);set('RightEar',ear,0,0);
+  for(const n in at)B[n].rotation.set(at[n][0],at[n][1],at[n][2]);
+  /* stand on the ice: whatever the pose, the lowest point touches it */
+  const g=c.g;g.position.set(0,.945*CATK,0);S.g.updateMatrixWorld(true);let low=9;for(const[bone,q]of c.pts)low=Math.min(low,catV.copy(q).applyMatrix4(bone.matrixWorld).y-S.y);
+  const need=-low;c.off+=((air?Math.max(0,need):need)-c.off)*(1-Math.exp(-dt*16));c.off=Math.max(c.off,need);
+  catV.set(0,c.off/S.K.s,0).applyQuaternion(catQ.copy(b.quaternion).invert());g.position.add(catV);
+  /* burning skates: the flames are fixed to the plain legs, so bring those to the kitten's feet */
+  if(S.fire>0||S.flames){g.updateMatrixWorld(true);for(const[leg,n]of[[S.LR,'LeftFoot'],[S.LL,'RightFoot']]){catV.copy(c.rest[n]).setY(-.945).sub(c.rest[n]).applyMatrix4(B[n].matrixWorld);b.worldToLocal(catV);leg.position.set(catV.x,catV.y+.79,catV.z);leg.rotation.set(0,0,0)}}
+  /* fur streams back with speed */
+  const a=-(S.f+b.rotation.y),vx=S.vx*Math.cos(a)+S.vz*Math.sin(a),vz=-S.vx*Math.sin(a)+S.vz*Math.cos(a);catV.set(clamp(-vx*.05,-.6,.6),-.06-clamp(S.y>.02?S.vy*.05:0,-.5,.5),clamp(-vz*.05,-.6,.6));c.fur.bend.lerp(catV,1-Math.exp(-dt*9));c.fur.uniforms.time.value=t;
+  const hot=S.flash>0?.75:0;c.body.material.emissive.setScalar(hot);c.fur.shell.material.emissive.setScalar(hot)}
+/* full fur close up, fewer layers when the kitten is small on screen (no visible difference), fewer still on a slow device */
+let furT=0,furN=0;function furPace(d){if(!CAT)return;const n=Math.round(clamp(165/cam.position.distanceTo(G.P.g.position),Math.min(7,CAT.cap),CAT.cap));if(n!==CAT.fur.layers)CAT.fur.layers=n;
+  if(G.mode!=='play'||d>.25||d<=0)return;furT+=d;if(++furN<60)return;if(furT/furN>1/42&&CAT.cap>4)CAT.cap-=3;furT=furN=0}

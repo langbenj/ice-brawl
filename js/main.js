@@ -35,6 +35,7 @@ function pose(S,dt){const v=S.st==='enter'&&S.wait>0?0:spd(S),st=S.st,el=(S.t0||
   if(ck==='flipkick'){p=0;lx=-1.5;rx=-.5;al=ar=-2.7}
   if(ck==='stomp'){p=.1;lx=rx=S.vy>0?-1.4:-.1;al=ar=-2.7}
   if(st==='camel'||sm==='camel'){p=1.3;lx=-1.3;rx=.1;azl=-1.3;azr=1.3;al=ar=0}
+  for(const a of['x','z'])b.rotation[a]=angD(0,b.rotation[a]); // a finished flip is a whole turn: don't unwind it
   const q=Math.min(1,dt*18);b.rotation.x+=(p-b.rotation.x)*q;b.rotation.z+=(r-b.rotation.z)*q;
   if(ck==='flipkick')b.rotation.x=S.flip;
   if(sm&&SHOW[S.sn].vy){b.rotation.x=S.flip;b.rotation.z=S.roll}b.position.y+=hy;
@@ -45,7 +46,7 @@ function pose(S,dt){const v=S.st==='enter'&&S.wait>0?0:spd(S),st=S.st,el=(S.t0||
   S.m.color.setHex(S.flash>0?0xffffff:S.K.col);if(S.dead)g.scale.setScalar(S.K.s*clamp(S.fade*2,.01,1));
   b.visible=!(S.inv>0&&st!=='super'&&st!=='counter'&&S===G.P&&Math.sin(G.time*40)>.4);
   if(S!==G.P){S.warn.visible=st==='wind';if(st==='wind')S.warn.scale.setScalar(.8+S.t/S.t0*1.1)}
-  const rr={grab:1.75,camel:2.5*S.K.s,spin:2+S.K.s-1,sweep:1.35*S.K.s,axel:AXEL[S.lv||1].r,super:2.6}[st]||S.K.r;S.dbg.visible=T.boxes;S.dbg.position.set(S.x,.05,S.z);S.dbg.scale.setScalar(rr)}
+  const rr={grab:1.75,camel:2.5*S.K.s,spin:2+S.K.s-1,sweep:1.35*S.K.s,axel:AXEL[S.lv||1].r,super:2.6}[st]||S.K.r;S.dbg.visible=T.boxes;S.dbg.position.set(S.x,.05,S.z);S.dbg.scale.setScalar(rr);if(S.cat)poseCat(S,dt)}
 
 const pv=new THREE.Vector3(),lk=new THREE.Vector3(),rp=new THREE.Vector3(),rl=new THREE.Vector3(0,.5,-2);let W=0,H=0,evK=0;
 /* everything the camera does runs through soft springs: no value ever jumps. w is stiffness, higher is quicker */
@@ -110,7 +111,7 @@ function frame(rd,draw=true){pollPad();let dt=Math.min(rd,.05);const run=['play'
   if(run){let n=Math.max(1,Math.ceil(sd/.0085));if(sd>0)for(let i=0;i<n;i++)step(sd/n);all().forEach(s=>pose(s,Math.max(sd,.001)))}
   for(const c of chips)if(c.l>0&&run){c.l-=sd;c.v[1]-=14*sd;c.m.position.x+=c.v[0]*sd;c.m.position.y=Math.max(.08,c.m.position.y+c.v[1]*sd);c.m.position.z+=c.v[2]*sd;if(c.l<=0)c.m.visible=false}
   for(const r of rings)if(r.l>0){r.l-=dt;const k=1-r.l/.35;r.m.scale.setScalar(r.r*k+.1);r.m.material.opacity=1-k;if(r.l<=0)r.m.visible=false}
-  if(draw){arenaFx(G.mode==='pause'?0:sd);camera(G.mode==='pause'?0:dt);overlay(G.mode==='pause'?0:dt);ren.render(scene,cam)}}
+  if(draw){furPace(rd);arenaFx(G.mode==='pause'?0:sd);camera(G.mode==='pause'?0:dt);overlay(G.mode==='pause'?0:dt);ren.render(scene,cam)}}
 let lt=0;const loop=t=>{requestAnimationFrame(loop);const d=(t-lt)/1000;lt=t;if(!window.__manual)frame(d)};requestAnimationFrame(loop);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});
 window.__game={setArena,G,T,act,step,frame,press,spawn,pad,BIND,ST};

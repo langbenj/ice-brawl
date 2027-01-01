@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Ice brawl greybox</title>
-<meta name="claude:search" content="Playable 3D greybox prototype of an ice skating fighting game. Skate with momentum around a rink and knock out waves of rival skaters with body checks and trick attacks: blade spin, axel slam, leg sweep, flying camel, and a death spiral that swings and throws them. Plays with a gamepad using a hockey-style twin-stick layout, touch controls or keyboard, and has player stats to spend points on and live tuning sliders. Blocky arenas: a round underground pit with patched boards, gates and a stuffed animal crowd, and a plain grey rink.">
+<meta name="claude:search" content="Playable 3D greybox prototype of an ice skating fighting game. Play as a furry angel kitten with six cat breeds to pick from, skate with momentum around a rink and knock out waves of rival skaters with body checks and trick attacks: blade spin, axel slam, leg sweep, flying camel, and a death spiral that swings and throws them. Plays with a gamepad using a hockey-style twin-stick layout, touch controls or keyboard, and has player stats to spend points on and live tuning sliders. Blocky arenas: a round underground pit with patched boards, gates and a stuffed animal crowd, and a plain grey rink.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&display=swap">
 <link rel="stylesheet" href="style.css">
@@ -35,7 +35,7 @@
   <p id="mP">Build speed, hit people. Everything hurts more the faster you are going, and boards hurt most. In the pit, steel hits hardest and quilted padding softens the blow.</p>
   <button class="go" id="goB">Start</button><button class="alt" id="reB" hidden>Restart</button><button class="alt" id="prB">Practice</button><button class="alt" id="arB"></button>
   <p id="padS">Looking for a controller…</p>
-  <h2>Your skater</h2><p id="statL" role="status"></p><div id="stats"></div>
+  <h2>Your skater</h2><button class="alt" id="catB"></button><p id="statL" role="status"></p><div id="stats"></div>
   <button class="alt" id="evB">Even out stats</button>
   <h2>Moves and controller buttons</h2><p>Select a move, then press the controller button you want for it. Your choices are remembered on this device.</p><p id="bindN" role="status"></p><div class="moves" id="mv"></div>
   <button class="alt" id="rbB">Reset controller buttons</button>
@@ -48,12 +48,15 @@
 </div></div>
 
 <script src="vendor/three.min.js"></script>
+<script src="vendor/GLTFLoader.js"></script>
 <!-- Plain scripts that share one scope. Order matters. -->
 <script src="js/tuning.js"></script>
 <script src="js/stats.js"></script>
 <script src="js/scene.js"></script>
 <script src="js/arenas.js"></script>
 <script src="js/effects.js"></script>
+<script src="js/fur.js"></script>
+<script src="js/kitten.js"></script>
 <script src="js/skaters.js"></script>
 <script src="js/state.js"></script>
 <script src="js/combat.js"></script>

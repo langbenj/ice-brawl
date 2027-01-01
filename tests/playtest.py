@@ -4,7 +4,7 @@ from playwright.sync_api import sync_playwright
 from pathlib import Path
 ROOT=Path(__file__).resolve().parent.parent
 OUT=ROOT/'tests'/'shots';OUT.mkdir(exist_ok=True)
-PAD="""window.__p={connected:true,id:'Xbox (STANDARD GAMEPAD)',mapping:'standard',timestamp:1,axes:[0,0,0,0],buttons:Array.from({length:17},()=>({pressed:false,value:0}))};navigator.getGamepads=()=>window.__padOn?[window.__p]:[];"""
+PAD="""window.hush=f=>{const r=ren.render;ren.render=()=>{};try{f()}finally{ren.render=r}__game.frame(.001)};window.__p={connected:true,id:'Xbox (STANDARD GAMEPAD)',mapping:'standard',timestamp:1,axes:[0,0,0,0],buttons:Array.from({length:17},()=>({pressed:false,value:0}))};navigator.getGamepads=()=>window.__padOn?[window.__p]:[];"""
 with sync_playwright() as p:
     b=p.chromium.launch(args=['--use-gl=swiftshader','--enable-webgl','--ignore-gpu-blocklist'])
     def page(w,h,touch=False):
@@ -142,12 +142,12 @@ with sync_playwright() as p:
         g=page(w,h,touch);g.evaluate("for(let i=0;i<3;i++)__game.frame(.016)")
         g.screenshot(path=f'{OUT}/{n}-menu.png')
         g.evaluate("document.getElementById('goB').click();for(let i=0;i<4;i++)__game.frame(1/60)");g.screenshot(path=f'{OUT}/{n}-intro.png')
-        g.evaluate("""()=>{const G=__game.G;for(let i=0;i<125;i++)__game.frame(1/60,i%10==0);__game.T.aggro=.2;for(let i=0;i<45;i++)__game.frame(1/60);G.chain=['check','spin','axel'];G.chainT=9;for(let i=0;i<3;i++)__game.frame(1/60)}""")
+        g.evaluate("""()=>hush(()=>{const G=__game.G;for(let i=0;i<125;i++)__game.frame(1/60,i%10==0);__game.T.aggro=.2;for(let i=0;i<45;i++)__game.frame(1/60);G.chain=['check','spin','axel'];G.chainT=9;for(let i=0;i<3;i++)__game.frame(1/60)})""")
         g.screenshot(path=f'{OUT}/{n}-play.png')
-        g.evaluate("()=>{const G=__game.G;G.P.x=2;G.P.z=14.5;for(let i=0;i<70;i++){G.P.z=14.5;G.P.x=2;__game.frame(1/60)}}");g.screenshot(path=f'{OUT}/{n}-near.png')
+        g.evaluate("()=>hush(()=>{const G=__game.G;G.P.x=2;G.P.z=14.5;for(let i=0;i<70;i++){G.P.z=14.5;G.P.x=2;__game.frame(1/60)}})");g.screenshot(path=f'{OUT}/{n}-near.png')
         if n=='desk':
             print(g.evaluate("()=>{const a=performance.now();for(let i=0;i<30;i++)__game.frame(1/60,false);return ['simms/frame',(performance.now()-a)/30]}"))
-            g.evaluate("()=>{__game.setArena('rink');__game.G.P.z=3;for(let i=0;i<60;i++)__game.frame(1/60)}");g.screenshot(path=f'{OUT}/desk-rink.png')
+            g.evaluate("()=>hush(()=>{__game.setArena('rink');__game.G.P.z=3;for(let i=0;i<60;i++)__game.frame(1/60)})");g.screenshot(path=f'{OUT}/desk-rink.png')
         g.close()
     shots('desk',1280,720,False);shots('mport',390,800,True)
     b.close()

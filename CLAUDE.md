@@ -4,7 +4,7 @@ Greybox prototype of a 3D skating brawler. Three.js r128 (vendored), plain HTML,
 
 ## Run and test
 - Play: open `index.html`, or `python3 -m http.server`.
-- Test: `python3 tests/playtest.py` (Playwright with Chromium). It drives a fake gamepad, checks every move, plays full matches with a bot and saves screenshots in `tests/shots`. An `ERR` line or `ESCAPE` means something broke.
+- Test: `python3 tests/playtest.py` (Playwright with Chromium). It drives a fake gamepad, checks every move, plays full matches with a bot and saves screenshots in `tests/shots`. An `ERR` line or `ESCAPE` means something broke. `python3 tests/kitten.py` checks the kitten's model, poses and skins (`BAD` or `ERR`).
 
 ## Layout
 Files in `js/` are plain scripts sharing one global scope, loaded in the order listed in `index.html`.
@@ -13,6 +13,8 @@ Files in `js/` are plain scripts sharing one global scope, loaded in the order l
 - `scene.js`: renderer, lights, the grey rink
 - `arenas.js`: the pit, and `ARENAS`
 - `effects.js`: skate marks, ice chips, shock rings
+- `fur.js`: shell fur (`growFur`): layers of strands drawn over a mesh in one instanced call
+- `kitten.js`: the player's look. `catPose` gives joint angles for each state; `poseCat` applies them after `pose()`, springs the skirt, tail, wings and ears, and keeps the blades on the ice. `CATS` lists the skins. A new move needs a pose here as well as in `pose()`
 - `skaters.js`: `KIND` stats, `WAVES`, block character builder
 - `state.js`: `G` game state, sound, reset, spawning
 - `combat.js`: damage, `act()` for starting moves
@@ -26,11 +28,15 @@ Files in `js/` are plain scripts sharing one global scope, loaded in the order l
 - `input.js`: keyboard, touch, gamepad. `BIND` holds the controller buttons, saved in localStorage; don't hardcode button numbers for moves
 - `menus.js`, `main.js`: menus and the button remapping popup; poses, camera, HUD, main loop
 
+## The kitten's files
+`assets/kitten.js` (model and fur mask) and `assets/cat-*.js` (skins) are base64 in plain scripts so the game runs straight from disk. Don't edit them: they are made by `docs/characters/angel-kitten/model/tools/pack.py`. They load after the game starts; the blocky skater plays until then, or if they fail.
+
 ## Adding an arena
 Add an entry to `ARENAS` with `bound` (push a skater back inside and report the wall normal), `posts`, `clamp` (a safe target for AI), `spot` (spawn points; an optional fifth value makes the skater wait in a tunnel, then skate in, see `enter` in `simulation.js`), a Three.js group and lighting. The menu picks it up. Some pit-only features check `ARk==='pit'`: board materials, intro shot, crowd, gates.
 
 ## Design decisions
 - Hockey-style controls: left stick skates, right stick flick body checks. Tricks have their own buttons; LB is the Showstopper.
+- The player is the angel kitten; opponents are still blocky. The kitten is only a look: hits, speed and timing come from the plain body. Fur layers drop with distance and on slow devices (`furPace`).
 - No punch. Death spiral (X / J) grabs, swings and throws; flying camel (RB / Y key) is the long leaping kick. Takeoff speed decides a single, double or triple axel (`AXEL` in `combat.js`).
 - Blocking never stops movement: it caps speed at `BLOCK` (`simulation.js`), and no attack can start while it is held.
 - Damage scales with speed. Moves that connect can cancel into a different move. Variety pleases the crowd (`please`, `G.mood`, never shown), and a pleased crowd throws gifts more often.

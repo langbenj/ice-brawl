@@ -19,5 +19,5 @@ function make(kind,x,z){
   const h=new THREE.Mesh(new THREE.RingGeometry(.97,1,40),new THREE.MeshBasicMaterial({color:0x00a0c0}));h.rotation.x=-Math.PI/2;h.visible=false;scene.add(h);S.dbg=h;
   {const e=document.createElement('div');e.className='tag';e.innerHTML='<b>'+K.name+'</b><s></s>'+(kind==='player'?'':'<u><i></i></u>');$('tags').append(e);S.tag=e;S.tagS=e.querySelector('s');S.tagH=e.querySelector('i')}
   if(kind!=='player'){const a=document.createElement('div');a.className='arrow';$('tags').append(a);S.arr=a}
-  scene.add(g);return S}
+  scene.add(g);wearCat(S);return S}
 function drop(S){if(S.item){scene.remove(S.item.g);S.item=null}scene.remove(S.g);scene.remove(S.dbg);S.tag&&S.tag.remove();S.arr&&S.arr.remove()}
