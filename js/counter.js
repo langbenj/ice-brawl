@@ -10,7 +10,7 @@ function startCounter(S,e,kind){const c=COUNTER[kind]||'flipkick',dx=e.x-S.x,dz=
   setS(e,'hit',1.1);e.hunt=false;e.vx=e.vz=0;
   if(c==='matador'){const px=Math.cos(S.ca),pz=-Math.sin(S.ca),k=S.x*px+S.z*pz>0?-1:1;S.vx=px*k*7;S.vz=pz*k*7;S.f=S.ca+Math.PI} // step towards the middle, never into a wall
   else{S.f=S.ca;S.vy=c==='stomp'?6.2:4.7;S.y=.01;const p=c==='stomp'?d/.59:0;S.vx=Math.sin(S.ca)*p;S.vz=Math.cos(S.ca)*p}
-  G.hype=clamp(G.hype+12*S.K.hype,0,100);say('Counter!',.9);feel(16);G.slow=Math.max(G.slow,.3);cine(.9,S,1.2);shock(S.x,S.z,2.4,0xffffff);burst(S.x,1,S.z,12,5);snd(1250,.4,.25);snd(1900,.3,.18)}
+  please(12*S.K.hype);say('Counter!',.9);feel(16);G.slow=Math.max(G.slow,.3);cine(.9,S,1.2);shock(S.x,S.z,2.4,0xffffff);burst(S.x,1,S.z,12,5);snd(1250,.4,.25);snd(1900,.3,.18)}
 function counterStep(S){const e=S.cv,el=S.t0-S.t,c=S.ck;S.inv=.4;
   if(c==='matador'){S.spin=2*Math.PI*Math.min(1,el/.42);if(!S.hit1){e.vx=Math.sin(S.ca)*6;e.vz=Math.cos(S.ca)*6}}
   if(c==='flipkick')S.flip=-2*Math.PI*Math.min(1,el/.45);

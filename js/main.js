@@ -1,7 +1,7 @@
 /* ---------- frame ---------- */
 function step(dt){G.time+=dt;if(G.mode==='play')readPlayer(dt);else{G.P.ix=G.P.iz=0;G.P.wantBrace=false}
   if(G.next>0&&G.mode==='play'){G.next-=dt;if(G.next<=0){G.foes.filter(f=>f.dead).forEach(drop);G.foes=G.foes.filter(f=>!f.dead);if(G.practice)spawn(['grunt','rush','big','grunt']);else{spawn(WAVES[G.wave]);G.wave++;say(G.wave===WAVES.length?'Final wave':'Wave '+G.wave)}}}
-  for(const e of G.foes)ai(e,dt);all().forEach(s=>stepS(s,dt));pairs();stepItems(dt);stepIce(dt);
+  for(const e of G.foes)ai(e,dt);all().forEach(s=>stepS(s,dt));pairs();stepItems(dt);stepDog(dt);stepMoths(dt);stepStars(dt);stepWaves(dt);stepIce(dt);
   G.chainT-=dt;if(G.chainT<=0)G.chain.length=0;
   for(const f of G.foes)if(f.dead)f.fade-=dt;
   G.foes=G.foes.filter(f=>{if(f.dead&&f.fade<=0){drop(f);return false}return true})}
@@ -29,6 +29,7 @@ function pose(S,dt){const v=S.st==='enter'&&S.wait>0?0:spd(S),st=S.st,el=(S.t0||
   if(st==='grab'){p=.45;al=ar=-1.6}
   if(st==='spiral'){p=-.3;hy=-.12;lx=-.5;rx=.3;al=ar=-1.3}
   if(st==='held'){p=-1.3;al=ar=-2.9;hy=.12;lx=.15;rx=-.15}
+  if(S.dog){const f=G.time*31;p=-1.2;lx=Math.sin(f)*1.1;rx=-lx;al=Math.cos(f)*1.3-1.5;ar=-Math.cos(f)*1.3-1.5;r=Math.sin(f*.7)*.5}
   const ck=st==='counter'?S.ck:null;
   if(ck==='matador'){p=-.15;azl=-1.6;azr=1.6;al=ar=0}
   if(ck==='flipkick'){p=0;lx=-1.5;rx=-.5;al=ar=-2.7}
@@ -52,7 +53,7 @@ const sp=x=>({x,v:0}),ease=(s,to,w,dt)=>{const d=s.x-to,t=(s.v+w*d)*dt,e=Math.ex
 /* the camera is on ice too: a loose spring with momentum, so it slides on for a moment when the player turns, then catches up and settles */
 const slide=(s,to,w,z,dt)=>{const n=Math.ceil(dt/.006)||1,h=dt/n;for(let i=0;i<n;i++){s.v+=(w*w*(to-s.x)-2*z*w*s.v)*h;s.x+=s.v*h}return s.x};
 const soft=(x,m)=>m*Math.tanh(x/m); // a limit you ease up to instead of hitting
-const DEG=Math.PI/180,C={lx:sp(0),lz:sp(0),x:sp(0),z:sp(4),d:sp(21),tilt:sp(52),yaw:sp(0),ev:sp(0),ex:sp(0),ez:sp(4),side:sp(1),up:sp(0),fw:sp(0),fx:sp(0),fz:sp(0),fd:sp(21)};
+const DEG=Math.PI/180,C={lx:sp(0),lz:sp(0),x:sp(0),z:sp(4),d:sp(21),tilt:sp(52),yaw:sp(0),ev:sp(0),ex:sp(0),ez:sp(4),side:sp(1),up:sp(0),fw:sp(0),fx:sp(0),fz:sp(0),fd:sp(21),fm:sp(.5)};
 function size(){W=innerWidth;H=innerHeight;ren.setPixelRatio(Math.min(devicePixelRatio||1,2));ren.setSize(W,H,false);cam.aspect=W/H;cam.updateProjectionMatrix()}
 addEventListener('resize',size);size();
 function camera(dt){const P=G.P,CA=calm?0:T.cine,wide0=W>H,base=wide0?21:clamp(13/cam.aspect,23,29),v=spd(P);
@@ -73,8 +74,8 @@ function camera(dt){const P=G.P,CA=calm?0:T.cine,wide0=W>H,base=wide0?21:clamp(1
   if(fly&&C.fw.x<.03){C.fx=sp(P.x);C.fz=sp(P.z);C.fd=sp(D)}const fk=Math.min(1,ease(C.fw,fly?Math.min(1,CA):0,fly?5:2.2,dt));
   if(fk>.001){const q=flown||{x:C.fx.x,z:C.fz.x},ld=flown&&flown.hold>=.5?.16:0; // aim a little ahead of it, as the spring trails behind
     ease(C.fx,q.x+(q.vx||0)*ld,6.5,dt);ease(C.fz,q.z+(q.vz||0)*ld,6.5,dt);
-    const gx=q.x-P.x,gz=q.z-P.z,fit=Math.max(Math.abs(gx)/(.6*cam.aspect),Math.abs(gz)/(wide0?.55:.5));ease(C.fd,clamp(fit,d*.84,base*(wide0?1.25:1.6)),5,dt);
-    cx+=((P.x+C.fx.x)/2-cx)*fk;cz+=((P.z+C.fz.x)/2-cz)*fk;D+=(C.fd.x-D)*fk}
+    const gx=q.x-P.x,gz=q.z-P.z,fit=Math.max(Math.abs(gx)/(.6*cam.aspect),Math.abs(gz)/(wide0?.55:.5));ease(C.fd,clamp(fit,flown&&flown.dog?base*(wide0?1.05:1.25):d*.84,base*(wide0?1.25:1.6)),5,dt);
+    const mw=ease(C.fm,flown&&flown.dog?.85:.5,4,dt);cx+=(P.x+(C.fx.x-P.x)*mw-cx)*fk;cz+=(P.z+(C.fz.x-P.z)*mw-cz)*fk;D+=(C.fd.x-D)*fk}
   /* stay high enough near the front boards to see over the crowd */
   const pit=Math.max(C.tilt.x-11*evK,36+Math.max(0,P.z-5)*1.2)*DEG,yw=(C.yaw.x+C.side.x*10*evK)*DEG,sy=Math.sin(yw),cy=Math.cos(yw);camYaw=yw;
   /* keep the player in frame, measured along the turned view */
@@ -88,14 +89,16 @@ function camera(dt){const P=G.P,CA=calm?0:T.cine,wide0=W>H,base=wide0?21:clamp(1
   const k0=wide?clamp(G.intro*1.35,0,1):0,k=k0*k0*(3-2*k0);if(k>0){const f=clamp(1.6/cam.aspect,1,1.9);rp.set(Math.sin(G.time*.12)*3,15.5*f,29*f);cam.position.lerp(rp,k);lk.lerp(rl,k)}ringL.visible=k>.45;cam.lookAt(lk)}
 function arenaFx(dt){G.cheer=Math.max(0,G.cheer-dt*.7);if(ARk!=='pit')return;if(!calm)crowd.forEach((m,i)=>{m.position.y=Math.abs(Math.sin(G.time*(5+i*.7)+i*1.9))*(.05+G.cheer*.34)});
   for(const g of GATE){g.o-=dt;for(const[d,s]of g.d)d.rotation.y+=((g.o>0?s*-1.5:0)-d.rotation.y)*Math.min(1,dt*7)}}
-/* big prompt when the hype bar fills; it names whichever button the player has set */
+/* big prompt when the player has three stars; it names whichever button the player has set */
 function readyPrompt(on){const e=$('ready');e.classList.toggle('tap',dev==='touch');if(on){const t=dev==='pad'?'Press '+bindN('super'):dev==='touch'?'Tap Showstopper':'Press H';if($('readyK').textContent!==t)$('readyK').textContent=t}
   if(e.hidden===!on)return;e.hidden=!on;if(on){G.cheer=Math.max(G.cheer,1);[440,660,990].forEach((f,i)=>setTimeout(()=>snd(f,.35,.2),i*90))}}
+const tagAt=(S,x,y)=>{S.tag.style.transform=`translate(${x}px,${y}px) translate(-50%,-100%)`;const t='★'.repeat(S.stars);if(S.tagS.textContent!==t)S.tagS.textContent=t};
 function overlay(dt){for(const f of G.foes){pv.set(f.x,2.5*f.K.s+f.y,f.z).project(cam);const x=(pv.x+1)/2*W,y=(1-pv.y)/2*H,on=x>10&&x<W-10&&y>10&&y<H-10;const up=!f.dead&&f.g.visible;f.tag.style.display=on&&up?'':'none';f.arr.style.display=!on&&up?'':'none';
-    if(on){f.tag.style.transform=`translate(${x-27}px,${y}px)`;f.tag.firstChild.style.width=clamp(f.hp/f.K.hp*100,0,100)+'%'}else{const a=Math.atan2(y-H/2,x-W/2);f.arr.style.transform=`translate(${clamp(x,18,W-18)}px,${clamp(y,18,H-18)}px) rotate(${a}rad)`;f.arr.style.borderLeftColor=f.st==='wind'?'#ff3b3b':'#fff'}}
+    if(on){tagAt(f,x,y);f.tagH.style.width=clamp(f.hp/f.K.hp*100,0,100)+'%'}else{const a=Math.atan2(y-H/2,x-W/2);f.arr.style.transform=`translate(${clamp(x,18,W-18)}px,${clamp(y,18,H-18)}px) rotate(${a}rad)`;f.arr.style.borderLeftColor=f.st==='wind'?'#ff3b3b':'#fff'}}
   for(const n of nums){if(n.l<=0)continue;n.l-=dt;n.p.y+=dt*1.6;pv.copy(n.p).project(cam);n.e.style.transform=`translate(${(pv.x+1)/2*W-12}px,${(1-pv.y)/2*H-20}px)`;n.e.style.opacity=n.l>0?clamp(n.l*3,0,1):0}
-  $('hpI').style.width=clamp(G.P.hp/G.P.K.hp*100,0,100)+'%';$('hyI').style.width=G.hype+'%';const full=G.hype>=100;$('hyI').style.background=full?'#ff6a13':'';
-  $('hypeT').textContent=full?'Hype full':'Hype';readyPrompt(full&&G.mode==='play'&&!G.P.dead&&G.P.st!=='super');$('superB').hidden=!full;
+  $('hpI').style.width=clamp(G.P.hp/G.P.K.hp*100,0,100)+'%';const full=G.P.stars>=STAR_MAX;if($('starH').dataset.n!=G.P.stars){$('starH').dataset.n=G.P.stars;$('starH').innerHTML='★'.repeat(G.P.stars)+'<i>'+'★'.repeat(STAR_MAX-G.P.stars)+'</i>';$('starH').setAttribute('aria-label',G.P.stars+' of '+STAR_MAX+' stars')}
+  {const P=G.P;pv.set(P.x,(P.item?3.9:2.5)+P.y,P.z).project(cam);P.tag.style.display=P.dead||G.mode==='menu'||G.intro>.3?'none':'';tagAt(P,(pv.x+1)/2*W,(1-pv.y)/2*H)}
+  readyPrompt(full&&G.mode==='play'&&!G.P.dead&&G.P.st!=='super');$('superB').hidden=!full;
   $('waveT').textContent=G.practice?'Practice':'Wave '+(G.wave||1)+' of '+WAVES.length;const n=G.foes.filter(f=>!f.dead).length;$('leftT').textContent=n?n+' left':'';
   $('combo').textContent=G.chain.length>1?G.chain.length+' chain: '+G.chain.slice(-3).map(k=>LABEL[k]).join(', '):'';
   const it=G.P.item&&ITEMS[G.P.item.k],iT=G.P.fire>0?G.P.fire<.1?'Get off the water!':'Flaming skates: '+Math.ceil(G.P.fire)+'s':!it?G.P.wax>0?'Waxed: '+Math.ceil(G.P.wax)+'s':'':it.name+(dev==='touch'?'':dev==='pad'?': flick right stick to '+it.verb:': E to '+it.verb);if($('itemT').textContent!==iT)$('itemT').textContent=iT;

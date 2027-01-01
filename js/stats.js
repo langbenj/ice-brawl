@@ -7,7 +7,7 @@ const STATS=[
  ['spd','Speed','Higher top speed. Fast hits hurt more.',k=>pct(k*.18)+' top speed'],
  ['agi','Agility','Quicker on the ice: speeds up sooner and turns tighter.',k=>pct(k*.3)+' acceleration, '+pct(k*.35)+' turning'],
  ['tgh','Toughness','More health. Harder to knock about, quicker to get up.',k=>pct(k*.25)+' health, '+pct(-k*.2)+' time knocked down'],
- ['sho','Showmanship','Hype fills faster, so the Showstopper comes sooner.',k=>pct(k*.5)+' hype']];
+ ['sho','Showmanship','You please the crowd more, so it throws gifts sooner.',k=>pct(k*.5)+' crowd approval']];
 const STAT_MAX=10,STAT_POINTS=25,ST={},evenStats=()=>STATS.forEach(s=>ST[s[0]]=5),spent=()=>STATS.reduce((n,s)=>n+ST[s[0]],0);evenStats();
 try{const s=JSON.parse(localStorage.getItem('icebrawl-stats')||'null');if(s&&STATS.every(([k])=>Number.isInteger(s[k])&&s[k]>=1&&s[k]<=STAT_MAX)&&STATS.reduce((n,[k])=>n+s[k],0)<=STAT_POINTS)STATS.forEach(([k])=>ST[k]=s[k])}catch(e){}
 const saveStats=()=>{try{localStorage.setItem('icebrawl-stats',JSON.stringify(ST))}catch(e){}};

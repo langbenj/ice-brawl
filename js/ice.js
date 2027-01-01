@@ -43,15 +43,15 @@ function skirts(){const v=[],w=i=>cell[i]===2?1:0,N=ICE.nx,T=[,[[3,0]],[[0,1]],[
   skirt.geometry.dispose();skirt.geometry=geo(v);skirt.visible=true}
 /* skate marks and items that were on the lost ice */
 function clearOver(){for(let i=0;i<MK;i++){const o=i*6;if(wet((mkP[o]+mkP[o+3])/2,(mkP[o+2]+mkP[o+5])/2))mkP.fill(0,o,o+6)}mkG.attributes.position.needsUpdate=true}
-function ignite(S){S.fire=FIRE;S.wade=WADE;S.cutX=null;trailD+=9;say('Flaming skates! Cut out the ice',1.6);G.cheer=1.3;shock(S.x,S.z,2,ORANGE);burst(S.x,.3,S.z,16,5,0xff8a1e);snd(220,.7,.3,1);snd(900,.5,.2,1);rumble(.6,250);
+function ignite(S){S.fire=FIRE;S.wade=WADE;S.cutX=null;S.cutD=(S.cutD||0)+9;say(S===G.P?'Flaming skates! Cut out the ice':'They have fire boots! Keep moving',1.6);G.cheer=1.3;shock(S.x,S.z,2,ORANGE);burst(S.x,.3,S.z,16,5,0xff8a1e);snd(220,.7,.3,1);snd(900,.5,.2,1);rumble(.6,250);
   if(!S.flames){S.flames=[];for(const L of[S.LL,S.LR])for(const[dx,dz,h,c]of[[0,-.3,.75,0xff5a0a],[0,0,.55,0xff8a1e],[0,.25,.45,0xffd23f],[.13,-.12,.5,0xffb32e],[-.13,-.12,.5,0xffb32e]]){const f=new THREE.Mesh(new THREE.ConeGeometry(.13,h,5),new THREE.MeshBasicMaterial({color:c}));f.position.set(dx,-.62,dz);L.add(f);S.flames.push(f)}}}
 function burn(S,dt){const over=wet(S.x,S.z);S.fire-=dt;
   /* never let the fire die over the water straight away: a moment to skate off it */
   if(S.fire<=0&&over&&S.wade>0){S.wade-=dt;S.fire=.01}
   if(S.y>0||S.st==='down'||S.st==='held')S.cutX=null;
-  else{if(S.cutX!=null){const d=hyp(S.x-S.cutX,S.z-S.cutZ);if(d>.1){cutLine(S.cutX,S.cutZ,S.x,S.z);trailD+=d;S.cutX=S.x;S.cutZ=S.z;if(!trail.length||trailD-trail[trail.length-1][2]>.3)trail.push([S.x,S.z,trailD]);
+  else{if(S.cutX!=null){const d=hyp(S.x-S.cutX,S.z-S.cutZ);if(d>.1){cutLine(S.cutX,S.cutZ,S.x,S.z);trailD+=d;S.cutD+=d;S.cutX=S.x;S.cutZ=S.z;if(!(S.cutD-S.cutP<.3)){S.cutP=S.cutD;trail.push([S.x,S.z,S.cutD,S])}
         /* close the loop for them when they come near an earlier part of it, or a line from an earlier pair */
-        let b=null,bd=1.3;for(const t of trail){if(trailD-t[2]<5)break;const q=hyp(t[0]-S.x,t[1]-S.z);if(q<bd){bd=q;b=t}}if(b)cutLine(S.x,S.z,b[0],b[1])}}
+        let b=null,bd=1.3;for(const t of trail){if(t[3]===S&&S.cutD-t[2]<5)continue;const q=hyp(t[0]-S.x,t[1]-S.z);if(q<bd){bd=q;b=t}}if(b)cutLine(S.x,S.z,b[0],b[1])}}
     else{S.cutX=S.x;S.cutZ=S.z}}
   if(Math.random()<.5)burst(S.x,.15,S.z,1,2.5,Math.random()<.5?0xff8a1e:0xffd23f);if(Math.random()<.12)snd(rnd(700,1400),.12,.07,1);
   cutT-=dt;if(stale&&(cutT<=0||S.fire<=0)){cutT=.05;paint();checkCuts()}}
@@ -62,18 +62,19 @@ function dryNear(x,z){for(let r=0;r<32;r+=.7)for(let k=0;k<(r?16:1);k++){const[a
 function leapIn(S){const d=hyp(S.x,S.z),ux=S.x/d,uz=S.z/d;let w=false;for(let r=PR-.5;r>PR-5;r-=.5)w=w||wet(ux*r,uz*r);if(!w&&solid(ux*(PR-3.6),uz*(PR-3.6)))return;
   const[x,z]=dryNear(ux*(PR-3.6),uz*(PR-3.6)),t=clamp(hyp(x-S.x,z-S.z)/10,.6,1.6);S.leap=true;S.vx=(x-S.x)/t;S.vz=(z-S.z)/t;S.vy=21*t/2;S.y=.01;S.f=Math.atan2(S.vx,S.vz);snd(420,.25,.16)}
 const overWater=S=>{const r=S.K.r*.4;return wet(S.x,S.z)&&wet(S.x+r,S.z)&&wet(S.x-r,S.z)&&wet(S.x,S.z+r)&&wet(S.x,S.z-r)};
-function plunge(S){S.sunk=true;S.held=null;if(S!==G.P){pop(S.x,2.6,S.z,'Splash!');credit('ice')}ko(S);S.warn.visible=false;S.vx*=.15;S.vz*=.15;S.y=-.01;burst(S.x,.1,S.z,20,6,0x8fd0ee);shock(S.x,S.z,2.2,0x8fd0ee);snd(300,.7,.5,1);snd(110,.5,.4)}
+function plunge(S){S.sunk=true;S.held=null;if(S!==G.P){pop(S.x,2.6,S.z,'Splash!');if(!G.foes.some(f=>f.fire>0))credit('ice')}ko(S);S.warn.visible=false;S.vx*=.15;S.vz*=.15;S.y=-.01;burst(S.x,.1,S.z,20,6,0x8fd0ee);shock(S.x,S.z,2.2,0x8fd0ee);snd(300,.7,.5,1);snd(110,.5,.4)}
 /* an opponent skating under their own power digs in at the edge. Hits, bumps and their own lunges can still carry them over */
-function edge(S,dt){if(S.shoved>0){S.shoved-=dt;return}if(!['free','wind','wob'].includes(S.st))return;let x=0,z=0;const r=S.K.r+.15+spd(S)*.06;
+function edge(S,dt){if(S.fire>0)return;if(S.shoved>0){S.shoved-=dt;return}if(!['free','wind','wob'].includes(S.st))return;let x=0,z=0;const r=S.K.r+.15+spd(S)*.06;
   for(let k=0;k<12;k++){const s=Math.sin(k*Math.PI/6),c=Math.cos(k*Math.PI/6);if(wet(S.x+s*r,S.z+c*r)){x+=s;z+=c}}const l=hyp(x,z);if(l<.1)return;x/=l;z/=l;
   const vn=S.vx*x+S.vz*z;if(vn>-1.5){S.vx-=(vn+1.5)*x;S.vz-=(vn+1.5)*z}}
 function stepIce(dt){const P=G.P;
-  if(P.fire>0&&!P.dead)burn(P,dt);ICE.u.heat.value=P.fire>0?1:Math.max(0,ICE.u.heat.value-dt*.5);
-  if(P.flames)for(const f of P.flames){f.visible=P.fire>0;f.scale.set(1,P.fire<1&&Math.sin(G.time*30)>0?.3:rnd(.7,1.35),1)}
+  let lit=false;for(const S of all()){if(S.fire>0&&!S.dead){burn(S,dt);lit=true}
+    if(S.flames)for(const f of S.flames){f.visible=S.fire>0&&!S.dead;f.scale.set(1,S.fire<1&&Math.sin(G.time*30)>0?.3:rnd(.7,1.35),1)}}
+  ICE.u.heat.value=lit?1:Math.max(0,ICE.u.heat.value-dt*.5);
   for(const s of slabs){const u=s.userData;u.t+=dt;u.v+=5*dt;s.position.y-=u.v*dt;s.rotation.x+=u.rx*dt;s.rotation.z+=u.rz*dt}
   slabs=slabs.filter(s=>s.userData.t<1.6||(scene.remove(s),s.geometry.dispose(),false));
   if(holes){for(const S of all()){if(S.sunk){S.y-=4.5*dt;continue}if(S!==P&&!S.dead)edge(S,dt);
-      if(S.dead||S.y>.15||S.st==='enter'||S.st==='held'||S.st==='super'||S.st==='counter'||S===P&&(S.fire>0||T.god)||!overWater(S))continue;plunge(S)}
+      if(S.dead||S.y>.15||S.st==='enter'||S.st==='held'||S.st==='super'||S.st==='counter'||S.fire>0||S===P&&T.god||!overWater(S))continue;plunge(S)}
     items=items.filter(q=>{if(!q.down||!wet(q.x,q.z))return true;burst(q.x,.1,q.z,8,4,0x8fd0ee);scene.remove(q.g);scene.remove(q.ring);return false})}}
 /* opponents look where they are going: turn away from water and brake if they are sliding at it */
 function avoidWater(e,ax,az){const v=spd(e);if(v>1&&(wet(e.x+e.vx*.3,e.z+e.vz*.3)||wet(e.x+e.vx*.6,e.z+e.vz*.6)))return[-e.vx/v,-e.vz/v];

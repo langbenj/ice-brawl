@@ -15,10 +15,12 @@ Files in `js/` are plain scripts sharing one global scope, loaded in the order l
 - `effects.js`: skate marks, ice chips, shock rings
 - `skaters.js`: `KIND` stats, `WAVES`, block character builder
 - `state.js`: `G` game state, sound, reset, spawning
-- `combat.js`: damage, hype, `act()` for starting moves
+- `combat.js`: damage, `act()` for starting moves
 - `showstopper.js`: the Showstopper's run of tricks (`SHOW`), one entry per trick; poses are in `pose()` in `main.js`
 - `counter.js`: the three timed-block counters and their timing window
 - `items.js`: things the crowd throws (`ITEMS`), pickup, and thrown items in flight
+- `stars.js`: stars (pick up, spill, burst), and the shockwave from a double or triple axel
+- `critters.js`: the giant dog called by the whistle (`DOG`), the moth swarms from the jar, loose stuffing (`fluff`)
 - `ice.js`: flaming skates, cutting the ice, falling slabs, water, and drowning. The floor is a grid (`cell`); `iceMat` in `scene.js` draws it. Any ice floor must use `iceMat`
 - `simulation.js`: skating physics, move hits, boards, collisions, enemy AI
 - `input.js`: keyboard, touch, gamepad. `BIND` holds the controller buttons, saved in localStorage; don't hardcode button numbers for moves
@@ -31,10 +33,14 @@ Add an entry to `ARENAS` with `bound` (push a skater back inside and report the 
 - Hockey-style controls: left stick skates, right stick flick body checks. Tricks have their own buttons; LB is the Showstopper.
 - No punch. Death spiral (X / J) grabs, swings and throws; flying camel (RB / Y key) is the long leaping kick. Takeoff speed decides a single, double or triple axel (`AXEL` in `combat.js`).
 - Blocking never stops movement: it caps speed at `BLOCK` (`simulation.js`), and no attack can start while it is held.
-- Damage scales with speed. Moves that connect can cancel into a different move. Variety fills hype for the Showstopper.
+- Damage scales with speed. Moves that connect can cancel into a different move. Variety pleases the crowd (`please`, `G.mood`, never shown), and a pleased crowd throws gifts more often.
 - The fight camera is high, never rolls, and moves on soft springs (`ease` in `main.js`): small zooms, slow tilts and swings of the angle. Jerky or constant zooming was tried and rejected. It has its own momentum (`slide`): on a sudden turn it keeps going briefly, then catches up. Steering is relative to the view (`camYaw`). To react to something, call `cine(strength, skater, seconds)` (`state.js`) for a moment worth zooming and panning to. `camera()` in `main.js` always keeps the player in frame; the Camera action slider scales it. A thrown crowd item (`flown` in `items.js`) is followed with a slight zoom. The player always stays in frame; the item can briefly leave it on long throws, mostly on narrow phones. Arena art should be mostly ice, horizontal, with little crowd.
 - Crowds are tough looking stuffed animals, rowdy rather than cute.
-- Flaming skates start on pickup and last 3 s (`FIRE`). Any piece of ice cut off from the rest falls, and the largest piece always stays. Water kills anyone at once, bosses included, except the player while the skates burn. Opponents avoid holes, so they must be knocked in. Cuts and holes stay for the whole match, and a later pair can finish an earlier cut; only a new match or arena gives fresh ice (`freeze`). Opponents leap over water in front of their gate (`leapIn`).
+- Flaming skates last 3 s (`FIRE`). Any piece of ice cut off from the rest falls, and the largest piece always stays. Water kills anyone at once, bosses included, except the player while the skates burn. Opponents avoid holes, so they must be knocked in. Cuts and holes stay for the whole match, and a later pair can finish an earlier cut; only a new match or arena gives fresh ice (`freeze`). Opponents leap over water in front of their gate (`leapIn`).
+- Stars replaced the hype meter, by request. There are exactly 3 in a match, by request: on the ice at the start (`startStars`), never expiring, never added to. After a Showstopper they burst back across the arena (`burstStars`). Anyone holding all 3 can do the Showstopper, opponents included. Losing 10% of your health in one chain of hits spills all your stars nearby. Stars show under the name, above the health bar. A block softens an opponent's Showstopper and a timed block stops it. An opponent's is shorter, to keep matches winnable.
+- Only thrown items are carried; everything else goes off on pickup, by request.
+- Opponents use crowd items and fire boots too (`armed`, `fetch1` in `items.js`; the ring cutting is in `ai()`). Same rules for both sides, by request: same speed and damage, no wind-up warning, a clean hit disarms whoever takes it, and a timed block returns a throw (`guard` is the opponents' chance to do it).
+- The dog fills about half the screen, comes in from off screen, and a timed block sends it after whoever called it. Moths nibble without staggering and can be outrun.
 - Pit boards: steel 1.3x slam damage, rusty iron 1.15x, timber 1x, quilt 0.6x.
 
 ## Not verified

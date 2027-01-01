@@ -3,7 +3,7 @@
 const SWING=2.4, FACE=Math.PI/2; // swing radius; a thrown skater leaves a quarter turn ahead of the swing
 function tryGrab(S){let b=null,bd=9;for(const e of(S===G.P?G.foes:[G.P])){if(e.dead||e.inv>0||e.y>.5||['down','held','check','spin','camel'].includes(e.st))continue;
     const dx=e.x-S.x,dz=e.z-S.z,d=hyp(dx,dz);if(d<1.25+e.K.r&&d<bd&&Math.abs(angD(S.f,Math.atan2(dx,dz)))<1.3){b=e;bd=d}}
-  if(!b)return;const w=(5+S.pow*.3)/Math.sqrt(b.K.mass);
+  if(!b)return;const m=b.K.mass,w=(5+S.pow*.3)*Math.max(1.17/Math.pow(m,.6)/(b.K.s*b.K.s),.92/Math.sqrt(m)); // small ones whip round, big ones are a heave
   setS(S,'spiral',1.1+6.4/w);S.held=b;S.swA=Math.atan2(b.x-S.x,b.z-S.z);S.swW=w;S.swR=bd;S.let=false;S.aim=null;
   setS(b,'held',9);b.hunt=false;b.vx=b.vz=0;S.hitS.add(b);snd(380,.25,.2);if(S===G.P){rumble(.5,120);cine(.6,S,1.9)}}
 function swing(S,dt){const e=S.held,el=S.t0-S.t;S.swA+=S.swW*dt;S.swR+=(SWING+e.K.r-.5-S.swR)*Math.min(1,dt*9);S.f=S.swA;e.f=S.swA;
@@ -26,7 +26,7 @@ function stepS(S,dt){
       if(S.leap){S.y+=S.vy*dt;S.vy-=21*dt;if(S.y<=0){S.y=S.vy=0;S.leap=false;S.vx*=.4;S.vz*=.4;S.inv=.3;setS(S,'free',0);burst(S.x,.1,S.z,8,4)}}
       else if(hyp(S.x,S.z)<PR+.3&&!S.landed){S.landed=true;if(holes)leapIn(S)}
       else if(hyp(S.x,S.z)<PR-2.6){S.inv=.3;setS(S,'free',0)}}S.px=S.x;S.pz=S.z;return}
-  if(S.st==='held'){const h=all().find(o=>o.held===S);if(h&&h.st==='spiral'){S.px=S.x;S.pz=S.z;return}setS(S,'hit',.3)} // holder was knocked loose
+  if(S.st==='held'){if(S.dog)return;const h=all().find(o=>o.held===S);if(h&&h.st==='spiral'){S.px=S.x;S.pz=S.z;return}setS(S,'hit',.3)} // holder was knocked loose
   if(S.held&&S.st!=='spiral')S.held=null;
   const v=spd(S),top=T.speed*S.K.spd*(S.wax>0?1.25:1)*(S.wantBrace&&S.st==='free'?BLOCK:S.hus?1.3:1);
   let ix=S.ix,iz=S.iz,im=Math.min(1,hyp(ix,iz)),glide=T.glide,grip=T.grip*(S.K.turn||1)*(S.hus?.55:1)*(S.fire>0?2.6:1);
@@ -54,7 +54,7 @@ function stepS(S,dt){
   if(S.st==='camel'){S.spin+=dt*15;if(el>.08)strike(S,2.5*S.K.s,9,(e,dx,dz)=>hurt(e,9+pow*.65,dx+S.vx*.08,dz+S.vz*.08,10+pow*.5,{src:S,kind:'camel',down:pow>9}));if(S.y<=0&&Math.random()<.4)burst(S.x,.1,S.z,1,4)}
   if(S.st==='spin'){S.spin+=dt*26;if(el>.06){strike(S,2+(S.K.s-1),9,(e,dx,dz)=>hurt(e,9+pow*.7,dx,dz,8+pow*.5,{src:S,kind:'spin',down:pow>10}))}if(Math.random()<.5)burst(S.x,.1,S.z,1,4)}
   if(S.st==='sweep'&&el>.05)strike(S,1.35*S.K.s,1.5,(e,dx,dz)=>hurt(e,7+pow*.6,S.vx*.6+dx,S.vz*.6+dz,5+pow*.3,{src:S,kind:'sweep',down:true,low:true}));
-  if(S.st==='axel'){const A=AXEL[S.lv||1];S.spin=A.turns*2*Math.PI*Math.min(1,el/.72);if(S.y<=0&&el>.1){const r=A.r;strike(S,r,9,(e,dx,dz)=>hurt(e,(13+pow*.85)*A.m,dx,dz,9+pow*.5,{src:S,kind:'axel',down:true}));shock(S.x,S.z,r,isP?ORANGE:0xd01f2e);if(S.lv===3)shock(S.x,S.z,r*.6,0xffffff);if(isP){pop(S.x,3.4,S.z,A.n)};burst(S.x,.1,S.z,8+S.lv*6,4+S.lv);G.shake=Math.max(G.shake,.35);snd(90,.3,.5);if(isP)rumble(.7,160);S.t=S.t0=S.hitS.size?.2:.34;S.st=S.hitS.size?'land':'wob';S.out=true}}
+  if(S.st==='axel'){const A=AXEL[S.lv||1];S.spin=A.turns*2*Math.PI*Math.min(1,el/.72);if(S.y<=0&&el>.1){const r=A.r;strike(S,r,9,(e,dx,dz)=>hurt(e,(13+pow*.85)*A.m,dx,dz,9+pow*.5,{src:S,kind:'axel',down:true}));shock(S.x,S.z,r,isP?ORANGE:0xd01f2e);if(S.lv>=2)shockwave(S,r,S.lv===3?7:5.8);if(isP){pop(S.x,3.4,S.z,A.n)};burst(S.x,.1,S.z,8+S.lv*6,4+S.lv);G.shake=Math.max(G.shake,.35);snd(90,.3,.5);if(isP)rumble(.7,160);S.t=S.t0=S.hitS.size?.2:.34;S.st=S.hitS.size?'land':'wob';S.out=true}}
   else if(S.out){if(S.st==='land'||S.st==='wob')S.spin=Math.PI*clamp(S.t/S.t0,0,1);if(S.st!=='land'&&S.st!=='wob'||S.t<=0)S.out=false} // lands backwards, then turns out of it
   if(S.st==='super')showstopper(S,dt);
   if(S.st==='counter')counterStep(S);
@@ -96,11 +96,17 @@ function ai(e,dt){if(e.st==='enter'){const s=e.wait<=0?1/7:0;e.ix=e.vx*s;e.iz=e.
   const P=G.P,dx=P.x-e.x,dz=P.z-e.z,d=hyp(dx,dz)||1;e.ix=e.iz=0;e.hus=false;e.wantBrace=false;if(e.dead)return;
   if(e.st==='wind'){e.f+=angD(e.f,Math.atan2(dx,dz))*Math.min(1,dt*(e.t>.15?9:0));return}
   if(e.st!=='free')return;
-  if(G.practice&&!G.spar||P.dead||P.st==='down'){e.orb+=dt*.25*e.dir;if(G.practice)return}
+  if(G.practice&&!G.spar||P.dead||P.st==='down'||P.dog){e.orb+=dt*.25*e.dir;if(G.practice)return}
+  /* fire boots: cut a ring round the player, who can simply skate out of it */
+  if(e.fire>0){const R=2.8,q=d>7?Math.atan2(dx,dz):null,a=Math.atan2(-dx,-dz)+e.dir*.8,tx=P.x+Math.sin(a)*R-e.x,tz=P.z+Math.cos(a)*R-e.z,l=hyp(tx,tz)||1;e.hunt=false;e.ix=q!=null?Math.sin(q):tx/l;e.iz=q!=null?Math.cos(q):tz/l;return}
+  if(shots.length)guard(e);if(e.guard>0){e.guard-=dt;e.wantBrace=true;return}
+  if(e.stars>=STAR_MAX&&d<7&&P.st!=='super'&&!P.dog){e.hunt=false;if(act(e,'super'))return}
+  if(e.item&&armed(e,d,dt))return;
   e.atkT-=dt;const busy=G.foes.filter(f=>f!==e&&!f.dead&&(f.hunt||f.st==='wind')).length;
   if(e.atkT<=0&&!e.hunt&&busy<(G.wave>2?3:2)&&!P.dead){e.hunt=true;const A=e.K.atk;e.plan=A[Math.random()*A.length|0];e.huntT=4}
-  let tx,tz;
-  if(e.hunt){e.huntT-=dt;const ld=clamp(d/12,0,.6);tx=P.x+P.vx*ld;tz=P.z+P.vz*ld;
+  let tx,tz;const it=stars.length&&seekStar(e)||(items.length?fetch1(e):null);
+  if(it){tx=it.x+(it.x-e.x);tz=it.z+(it.z-e.z)}
+  else if(e.hunt){e.huntT-=dt;const ld=clamp(d/12,0,.6);tx=P.x+P.vx*ld;tz=P.z+P.vz*ld;
     const far=e.plan!=='spin',ok=far?d<8&&d>2.5:d<1.9*e.K.s+.3;if(holes&&far&&ok&&wetPath(e,P)){e.hunt=false;e.atkT=.5;return}
     if(ok){e.hunt=false;setS(e,'wind',(far?.62:.55)/Math.sqrt(clamp(T.aggro,.6,1.8)));snd(far?520:640,.15,.12);return}
     if(far&&d<2.5){tx=e.x-dx;tz=e.z-dz}
