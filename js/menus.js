@@ -1,0 +1,17 @@
+/* ---------- menus ---------- */
+const MV=[['Skate','Left stick','Left stick','WASD','Left thumb'],['Hustle','Hold RT or click L3','Hold R2 or click L3','Hold Shift','Pull past the ring'],['Body check','Flick right stick at them','Flick right stick at them','K','Check'],['Punch','X or RB','Square or R1','J','Punch'],['Brake / brace','Hold LT','Hold L2','Hold L','Brake'],['Blade spin','Y, or LB + flick sideways','Triangle, or L1 + flick sideways','U','Spin'],['Axel slam','A, or LB + flick up','Cross, or L1 + flick up','I or Space','Axel'],['Leg sweep','B, or LB + flick down','Circle, or L1 + flick down','O','Sweep'],['Showstopper','LB + RB at full hype','L1 + R1 at full hype','H or Enter','Showstopper button']];
+const WHY=['Long arcs keep speed, sharp turns scrub it.','Faster, but you turn wider.','Damage comes from closing speed.','Three-hit combo. Third knocks back.','Blocks. Brake just before impact to counter.','Hits all around you. Good in a crowd.','Jump over checks, then land a shockwave.','Goes under a block. Always trips.','Pulls everyone in. Fill hype by mixing moves.'];
+function ui(){$('touch').hidden=!(dev==='touch'&&G.mode==='play');const i=dev==='pad'?(pad.ps?2:1):dev==='touch'?4:3;
+  $('mv').innerHTML=MV.map((m,n)=>`<div class="mv"><b>${m[0]}</b><span><span class="keys">${m[i]}</span>${WHY[n]}</span></div>`).join('');
+  $('padS').textContent=pad.on?(pad.gp.mapping==='standard'?(pad.ps?'PlayStation-style':'Xbox-style')+' controller connected. ':'Controller connected, but the browser does not recognise its layout, so buttons may be swapped. ')+'Left stick skates, right stick hits.':pad.err||'No controller yet. Pair or plug one in, then press any button on it.';
+  $('pauseB').style.visibility=G.mode==='play'?'':'hidden';$('hud').style.visibility=G.mode==='menu'?'hidden':'';mvSel()}
+function openMenu(t,p,end){if(!end)G.mode='pause';else G.mode='end';$('mT').textContent=t;$('mP').textContent=p;$('goB').textContent=end?'Play again':'Resume';$('reB').hidden=!!end;$('arB').hidden=!end;$('menu').hidden=false;$('menu').scrollTop=0;focI=0;ui()}
+const pause=()=>{if(G.mode==='play')openMenu('Paused',G.practice?'Practice dummies respawn and do not fight back.':'Wave '+G.wave+' of '+WAVES.length)};
+function resume(){G.mode='play';$('menu').hidden=true;document.activeElement?.blur();ui()}
+$('goB').onclick=()=>{audio();if(G.mode!=='pause')reset();resume()};$('reB').onclick=()=>{audio();reset(G.practice);resume()};$('prB').onclick=()=>{audio();reset(true);resume()};$('pauseB').onclick=pause;
+const arT=()=>{$('arB').textContent='Arena: '+AR.name};$('arB').onclick=()=>{const k=Object.keys(ARENAS);setArena(k[(k.indexOf(ARk)+1)%k.length]);arT()};setArena(ARk);arT();
+$('tune').innerHTML=TUNE.map(t=>`<label class="row"><span>${t[1]}<output id="o-${t[0]}"></output></span><input type="range" id="t-${t[0]}" min="${t[2]}" max="${t[3]}" step="${t[4]}"></label>`).join('')+'<label class="row"><span>Show hit ranges</span><input type="checkbox" id="t-boxes"></label><label class="row"><span>No damage to you</span><input type="checkbox" id="t-god"></label>';
+const showT=()=>{TUNE.forEach(t=>{$('t-'+t[0]).value=T[t[0]];$('o-'+t[0]).textContent=T[t[0]]});$('t-boxes').checked=T.boxes;$('t-god').checked=T.god};
+TUNE.forEach(t=>$('t-'+t[0]).oninput=e=>{T[t[0]]=+e.target.value;$('o-'+t[0]).textContent=T[t[0]];saveT()});
+for(const k of['boxes','god'])$('t-'+k).onchange=e=>{T[k]=e.target.checked;saveT()};
+$('rsB').onclick=()=>{TUNE.forEach(t=>T[t[0]]=t[5]);T.boxes=T.god=false;showT();saveT()};showT();

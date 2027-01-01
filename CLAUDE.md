@@ -1,0 +1,37 @@
+# Ice brawl: notes for Claude Code
+
+Greybox prototype of a 3D skating brawler. Three.js r128 (vendored), plain HTML, CSS and JS, no build step or framework.
+
+## Run and test
+- Play: open `index.html`, or `python3 -m http.server`.
+- Test: `python3 tests/playtest.py` (Playwright with Chromium). It drives a fake gamepad, checks every move, plays full matches with a bot and saves screenshots in `tests/shots`. An `ERR` line or `ESCAPE` means something broke.
+
+## Layout
+Files in `js/` are plain scripts sharing one global scope, loaded in the order listed in `index.html`.
+- `tuning.js`: sliders and defaults (`TUNE`, `T`), saved in localStorage
+- `scene.js`: renderer, lights, the grey rink
+- `arenas.js`: the pit, and `ARENAS`
+- `effects.js`: skate marks, ice chips, shock rings
+- `skaters.js`: `KIND` stats, `WAVES`, block character builder
+- `state.js`: `G` game state, sound, reset, spawning
+- `combat.js`: damage, hype, `act()` for starting moves
+- `simulation.js`: skating physics, move hits, boards, collisions, enemy AI
+- `input.js`: keyboard, touch, gamepad
+- `menus.js`, `main.js`: menus; poses, camera, HUD, main loop
+
+## Adding an arena
+Add an entry to `ARENAS` with `bound` (push a skater back inside and report the wall normal), `posts`, `clamp` (a safe target for AI), `spot` (spawn points), a Three.js group and lighting. The menu picks it up. Some pit-only features check `ARk==='pit'`: board materials, intro shot, crowd, gates.
+
+## Design decisions
+- Hockey-style controls: left stick skates, right stick flick body checks. Tricks have face buttons, or LB + right stick.
+- Damage scales with speed. Moves that connect can cancel into a different move. Variety fills hype for the Showstopper.
+- The fight camera is high and level. Arena art should be mostly ice, horizontal, with little crowd.
+- Crowds are tough looking stuffed animals, rowdy rather than cute.
+- Pit boards: steel 1.3x slam damage, rusty iron 1.15x, timber 1x, quilt 0.6x.
+
+## Not verified
+Real controller feel and rumble, frame rate on a real phone, and difficulty for human players.
+
+## Ideas discussed, not built
+- Arena shapes from the concept art in `docs/arenas`: figure eight, cross, hourglass, airship hull
+- Something in the middle of the pit to slam people into
