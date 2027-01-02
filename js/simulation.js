@@ -97,8 +97,7 @@ function ai(e,dt){if(e.st==='enter'){const s=e.wait<=0?1/7:0;e.ix=e.vx*s;e.iz=e.
   if(e.st==='wind'){e.f+=angD(e.f,Math.atan2(dx,dz))*Math.min(1,dt*(e.t>.15?9:0));return}
   if(e.st!=='free')return;
   if(G.practice&&!G.spar||P.dead||P.st==='down'||P.dog){e.orb+=dt*.25*e.dir;if(G.practice)return}
-  /* fire boots: cut a ring round the player, who can simply skate out of it */
-  if(e.fire>0){const R=2.8,q=d>7?Math.atan2(dx,dz):null,a=Math.atan2(-dx,-dz)+e.dir*.8,tx=P.x+Math.sin(a)*R-e.x,tz=P.z+Math.cos(a)*R-e.z,l=hyp(tx,tz)||1;e.hunt=false;e.ix=q!=null?Math.sin(q):tx/l;e.iz=q!=null?Math.cos(q):tz/l;return}
+  if(e.fire>0){cutIce(e);return}
   if(shots.length)guard(e);if(e.guard>0){e.guard-=dt;e.wantBrace=true;return}
   if(e.stars>=STAR_MAX&&d<7&&P.st!=='super'&&!P.dog){e.hunt=false;if(act(e,'super'))return}
   if(e.item&&armed(e,d,dt))return;

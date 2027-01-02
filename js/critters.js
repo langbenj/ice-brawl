@@ -46,8 +46,8 @@ function stepDog(dt){const D=DOG;if(!D)return;let v=D.v;D.t+=dt;const k=calm?.45
     else if(D.t>1.6)go('out')}
   else if(D.ph==='turn'){near0();const q=Math.min(1,D.t/.55);place(D.fx+(D.x-D.fx)*q,Math.sin(q*Math.PI)*4,D.fz+(D.z-D.fz)*q);lg=.6;jx=.75;if(q>=1)go('bite')}
   else if(D.ph==='shake'){const w=Math.min(1,D.t/.25),e=Math.min(1,Math.max(0,(1.9-D.t)/.2)),f=D.t*23,s=Math.sin(f)*w*e;place(D.x,Math.abs(Math.cos(f))*.25*w,D.z);nx=.95-w*.85;ny=s*.62*k;nz=Math.cos(f)*.25*w*k;jx=.28;dogG.rotation.z=-s*.07*k;
-    const n=Math.floor(f/Math.PI);if(n!==D.n){D.n=n;squeak();fluff(v.x,v.y+1,v.z,3,5);burst(v.x,v.y+1,v.z,4,6);G.shake=Math.max(G.shake,.3);rumble(.5,70)}
-    if(D.t>1.9){v.dog=false;setS(v,'free',0);[v.x,v.z]=AR.clamp(v.x,v.z);v.inv=0;const a=Math.atan2(v.x-D.x,v.z-D.z);hurt(v,BITE,Math.sin(a),Math.cos(a),5,{src:D.by,kind:'dog',down:true});v.y=Math.max(.1,v.y);v.vy=2;fluff(v.x,v.y+1,v.z,12,6);bark();go('sit')}}
+    const n=Math.floor(f/Math.PI);if(n!==D.n){D.n=n;squeak();fluff(v.x,v.y+1,v.z,1,5);burst(v.x,v.y+1,v.z,4,6);G.shake=Math.max(G.shake,.3);rumble(.5,70)}
+    if(D.t>1.9){v.dog=false;setS(v,'free',0);[v.x,v.z]=AR.clamp(v.x,v.z);v.inv=0;const a=Math.atan2(v.x-D.x,v.z-D.z);hurt(v,BITE,Math.sin(a),Math.cos(a),5,{src:D.by,kind:'dog',down:true});v.y=Math.max(.1,v.y);v.vy=2;fluff(v.x,v.y+1,v.z,5,6);bark();go('sit')}}
   else if(D.ph==='sit'){dogG.rotation.z=0;nx=-.1;jx=.3+Math.abs(Math.sin(D.t*12))*.4;if(D.t>.55){bark();go('out')}}
   else{dogG.rotation.z=0;const q=Math.min(1,D.t/.75);place(D.x+Math.cos(D.dir)*off*q*q,Math.sin(Math.min(1,q*1.1)*Math.PI*.6)*9*q,D.z+Math.sin(D.dir)*off*q*q);dogG.rotation.y+=Math.PI*Math.min(1,q*4);lg=.8;if(q>=1){DOG=null;dogG.visible=false;return}}
   neck.rotation.set(nx,ny,nz);jaw.rotation.x=jx;legs.forEach((l,i)=>l.rotation.x=(i<2?-1:1)*lg);
@@ -58,7 +58,7 @@ function freeMoths(x,z,by){const g=new THREE.Group(),m=[];for(let i=0;i<16;i++){
   scene.add(g);swarms.push({g,m,x,z,by,v:null,l:SWARM,t:.35,k:0});say('Moths!',.9);snd(2300,.3,.35,1);snd(3200,.25,.2);burst(x,.8,z,16,5,0xcfe8f2)}
 const mothW=new THREE.BufferGeometry(),mothB=new THREE.BoxGeometry(.1,.1,.42),mothM=[mat(0xd8c08a,{side:2}),mat(0xa98a58,{side:2})],mothD=mat(0x4a3a26);mothW.setAttribute('position',new THREE.BufferAttribute(new Float32Array([0,0,-.2,.5,0,-.34,.38,0,.16,0,0,-.2,.38,0,.16,0,0,.2]),3));mothW.computeVertexNormals();
 /* lost health without a stagger: the moths only nibble */
-function nibble(v,d,by){if(v.dead||v.sunk||v===G.P&&T.god)return;v.hp-=d;v.flash=.08;pop(v.x+rnd(-.5,.5),2.3*v.K.s,v.z,d);fluff(v.x,1.2,v.z,2,2);snd(rnd(900,1300),.07,.12,1);tally(v,d);if(by===G.P)please(2*by.K.hype);if(v===G.P)rumble(.25,80);if(v.hp<=0)ko(v)}
+function nibble(v,d,by){if(v.dead||v.sunk||v===G.P&&T.god)return;v.hp-=d;v.flash=.08;pop(v.x+rnd(-.5,.5),2.3*v.K.s,v.z,d);fluff(v.x,1.2,v.z,1,2);snd(rnd(900,1300),.07,.12,1);tally(v,d);if(by===G.P)please(2*by.K.hype);if(v===G.P)rumble(.25,80);if(v.hp<=0)ko(v)}
 function stepMoths(dt){swarms=swarms.filter(s=>{s.l-=dt;s.k=Math.min(1,s.k+dt*3);
     /* whoever is nearest, and then they stay with them */
     if(!s.v||s.v.dead||s.v.sunk){s.v=null;let bd=9;for(const e of s.by===G.P?G.foes:[G.P]){const d=hyp(e.x-s.x,e.z-s.z);if(!e.dead&&!e.sunk&&e.st!=='enter'&&d<bd){bd=d;s.v=e}}}

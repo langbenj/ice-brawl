@@ -20,7 +20,7 @@ function ui(){$('touch').hidden=!(dev==='touch'&&G.mode==='play');const onPad=de
   $('padS').textContent=pad.on?(pad.gp.mapping==='standard'?(pad.ps?'PlayStation-style':'Xbox-style')+' controller connected. ':'Controller connected, but the browser does not recognise its layout, so buttons may be swapped. ')+'Left stick skates, right stick hits.':pad.err||'No controller yet. Pair or plug one in, then press any button on it.';
   $('pauseB').style.visibility=G.mode==='play'?'':'hidden';$('hud').style.visibility=G.mode==='menu'?'hidden':'';mvSel()}
 function openMenu(t,p,end){if(!end)G.mode='pause';else G.mode='end';$('mT').textContent=t;$('mP').textContent=p;$('bindN').textContent='';$('goB').textContent=end?'Play again':'Resume';$('reB').hidden=!!end;$('arB').hidden=!end;$('menu').hidden=false;$('menu').scrollTop=0;focI=0;ui()}
-const pause=()=>{if(G.mode==='play')openMenu('Paused',G.practice?'Practice dummies respawn and do not fight back.':'Wave '+G.wave+' of '+WAVES.length)};
+const pause=()=>{if(G.mode==='play')openMenu('Paused',G.practice?'Practice dummies respawn and do not fight back.':'Round '+G.wave+' of '+WAVES.length)};
 function resume(){G.mode='play';$('menu').hidden=true;document.activeElement?.blur();ui()}
 $('goB').onclick=()=>{audio();if(G.mode!=='pause')reset();resume()};$('reB').onclick=()=>{audio();reset(G.practice);resume()};$('prB').onclick=()=>{audio();reset(true);resume()};$('pauseB').onclick=pause;
 const arT=()=>{$('arB').textContent='Arena: '+AR.name};$('arB').onclick=()=>{const k=Object.keys(ARENAS);setArena(k[(k.indexOf(ARk)+1)%k.length]);arT()};setArena(ARk);arT();

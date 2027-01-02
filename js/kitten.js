@@ -55,6 +55,7 @@ function catPose(S,v,el,p){const o={},arm=(x,y,z,ex=0,ey=0,ez=0)=>{o.LeftArm=[x,
   if(st==='wob'&&!S.out){const q=T0*15;arm(Math.sin(q)*.9,0,.75);o.RightArm[0]*=-1;leg(-.35,.6,.3);o.Head=[.1,0,Math.sin(q*.8)*.2]}
   if(st==='hit'){arm(-1,0,.7);L(-.7,.3,.15);R(-.3,.5,.1);o.Head=[.55,0,.15];o.flat=0;o.flare=.3}
   if(st==='down'){arm(-.2,0,.75);L(-.55,.5,.35);R(-.2,.15,.4);o.Head=[.25,.2,0];o.Hips=[0,0,0];o.Spine=[.1,0,0];o.flat=0;o.splay=1;o.flare=.35}
+  if(st==='coil'){arm(0,0,.3,-.6);o.LeftArm=[.9,0,.45];o.RightArm=[-1.2,.4,-.2];L(-.95,1.25,.1);R(.1,1.0,.15);o.push=[0,1];o.Spine=[.2,-.55,0];o.Head=[-.35,.5,0];o.flare=.15}
   if(st==='grab'){arm(-1.45,-.25,-.1);L(-.7,.6);R(.4,.3,.1);o.push=[0,1];o.Head[0]-=.1}
   if(st==='spiral'){arm(-1.35,-.3,-.1);L(-.9,1,.1);R(-.35,.9,.25);o.Spine=[-.15,0,0];o.flare=.55}
   if(st==='held'){const q=T0*13;arm(-2.5,0,.5);L(-.2+Math.sin(q)*.35,.3,.2);R(-.2-Math.sin(q)*.35,.3,.2);o.Head=[.4,0,0];o.flat=0;o.flare=.5}
@@ -108,7 +109,7 @@ function poseCat(S,dt){const c=S.cat,B=c.B,at=c.at,b=S.b,v=S.st==='enter'&&S.wai
   if(S.fire>0||S.flames){g.updateMatrixWorld(true);for(const[leg,n]of[[S.LR,'LeftFoot'],[S.LL,'RightFoot']]){catV.copy(c.rest[n]).setY(-.945).sub(c.rest[n]).applyMatrix4(B[n].matrixWorld);b.worldToLocal(catV);leg.position.set(catV.x,catV.y+.79,catV.z);leg.rotation.set(0,0,0)}}
   /* fur streams back with speed */
   const a=-(S.f+b.rotation.y+turned),vx=S.vx*Math.cos(a)+S.vz*Math.sin(a),vz=-S.vx*Math.sin(a)+S.vz*Math.cos(a);catV.set(clamp(-vx*.05,-.6,.6),-.06-clamp(S.y>.02?S.vy*.05:0,-.5,.5),clamp(-vz*.05,-.6,.6));c.fur.bend.lerp(catV,1-Math.exp(-dt*9));c.fur.uniforms.time.value=t;
-  if(c.dmg)for(const w of c.dmg.update(hurtSides(S),dt))if(c.dmg.worldOf(w,catV))fluff(catV.x,catV.y,catV.z,5,3.5); // a rip bursts open
+  if(c.dmg){let n=0;for(const w of c.dmg.update(hurtSides(S),dt))if(n<3&&c.dmg.worldOf(w,catV)){n++;fluff(catV.x,catV.y,catV.z,1,3.5)}} // a rip bursts open: one loose bit each, three at most
   const hot=S.flash>0?.75:0;c.body.material.emissive.setScalar(hot);c.fur.shell.material.emissive.setScalar(hot)}
 /* full fur close up, fewer layers when the kitten is small on screen (no visible difference), fewer still on a slow device */
 let furT=0,furN=0;function furPace(d){if(!CAT)return;const n=Math.round(clamp(210/cam.position.distanceTo(G.P.g.position),Math.min(7,CAT.cap),CAT.cap));if(n!==CAT.fur.layers){CAT.fur.layers=n;if(CAT.dmg)CAT.dmg.detail(n/30)}

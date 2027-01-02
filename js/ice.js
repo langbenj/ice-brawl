@@ -43,7 +43,7 @@ function skirts(){const v=[],w=i=>cell[i]===2?1:0,N=ICE.nx,T=[,[[3,0]],[[0,1]],[
   skirt.geometry.dispose();skirt.geometry=geo(v);skirt.visible=true}
 /* skate marks and items that were on the lost ice */
 function clearOver(){for(let i=0;i<MK;i++){const o=i*6;if(wet((mkP[o]+mkP[o+3])/2,(mkP[o+2]+mkP[o+5])/2))mkP.fill(0,o,o+6)}mkG.attributes.position.needsUpdate=true}
-function ignite(S){S.fire=FIRE;S.wade=WADE;S.cutX=null;S.cutD=(S.cutD||0)+9;say(S===G.P?'Flaming skates! Cut out the ice':'They have fire boots! Keep moving',1.6);G.cheer=1.3;shock(S.x,S.z,2,ORANGE);burst(S.x,.3,S.z,16,5,0xff8a1e);snd(220,.7,.3,1);snd(900,.5,.2,1);rumble(.6,250);
+function ignite(S){S.fire=FIRE;S.lit=(S.lit||0)+1;S.wade=WADE;S.cutX=null;S.cutD=(S.cutD||0)+9;say(S===G.P?'Flaming skates! Cut out the ice':'They have fire boots! Keep moving',1.6);G.cheer=1.3;shock(S.x,S.z,2,ORANGE);burst(S.x,.3,S.z,16,5,0xff8a1e);snd(220,.7,.3,1);snd(900,.5,.2,1);rumble(.6,250);
   if(!S.flames){S.flames=[];for(const L of[S.LL,S.LR])for(const[dx,dz,h,c]of[[0,-.3,.75,0xff5a0a],[0,0,.55,0xff8a1e],[0,.25,.45,0xffd23f],[.13,-.12,.5,0xffb32e],[-.13,-.12,.5,0xffb32e]]){const f=new THREE.Mesh(new THREE.ConeGeometry(.13,h,5),new THREE.MeshBasicMaterial({color:c}));f.position.set(dx,-.62,dz);L.add(f);S.flames.push(f)}}}
 function burn(S,dt){const over=wet(S.x,S.z);S.fire-=dt;
   /* never let the fire die over the water straight away: a moment to skate off it */
@@ -52,7 +52,8 @@ function burn(S,dt){const over=wet(S.x,S.z);S.fire-=dt;
   else{if(S.cutX!=null){const d=hyp(S.x-S.cutX,S.z-S.cutZ);if(d>.1){cutLine(S.cutX,S.cutZ,S.x,S.z);trailD+=d;S.cutD+=d;S.cutX=S.x;S.cutZ=S.z;if(!(S.cutD-S.cutP<.3)){S.cutP=S.cutD;trail.push([S.x,S.z,S.cutD,S])}
         /* close the loop for them when they come near an earlier part of it, or a line from an earlier pair */
         let b=null,bd=1.3;for(const t of trail){if(t[3]===S&&S.cutD-t[2]<5)continue;const q=hyp(t[0]-S.x,t[1]-S.z);if(q<bd){bd=q;b=t}}if(b)cutLine(S.x,S.z,b[0],b[1])}}
-    else{S.cutX=S.x;S.cutZ=S.z}}
+    else{S.cutX=S.x;S.cutZ=S.z}
+    AR.bound({x:S.x,z:S.z,K:{r:S.K.r+.15}},(nx,nz)=>cutLine(S.x,S.z,S.x-nx*(S.K.r+.1),S.z-nz*(S.K.r+.1)))} // right at the boards, however big the skater: cut all the way to them
   if(Math.random()<.5)burst(S.x,.15,S.z,1,2.5,Math.random()<.5?0xff8a1e:0xffd23f);if(Math.random()<.12)snd(rnd(700,1400),.12,.07,1);
   cutT-=dt;if(stale&&(cutT<=0||S.fire<=0)){cutT=.05;paint();checkCuts()}}
 /* somewhere solid to stand, as near as possible to x,z */
@@ -80,3 +81,43 @@ function stepIce(dt){const P=G.P;
 function avoidWater(e,ax,az){const v=spd(e);if(v>1&&(wet(e.x+e.vx*.3,e.z+e.vz*.3)||wet(e.x+e.vx*.6,e.z+e.vz*.6)))return[-e.vx/v,-e.vz/v];
   for(let k=0;k<12;k++){const a=k*Math.PI/6,s=Math.sin(a),c=Math.cos(a);for(const[d,w]of[[1,.8],[2,.45],[3,.2]])if(wet(e.x+s*d,e.z+c*d)){ax-=s*w-c*w*.5*e.dir;az-=c*w+s*w*.5*e.dir}}return[ax,az]}
 const wetPath=(a,b)=>{for(let k=1;k<10;k++)if(wet(a.x+(b.x-a.x)*k/10,a.z+(b.z-a.z)*k/10))return true;return false};
+/* ---------- opponents with fire boots ----------
+   First choice: if there is time to skate up to the player and right round them, lock them in. If not, or if the player gets away early on,
+   cut the biggest ring the fire still allows: uneven, through where they are now, round as much solid ice as possible.
+   e.cut: path (points of the ring, or null when going round the player), arc (the path runs from board to board), i (next point), R, swept (angle covered so far), from (where the loop began) */
+const TRAP=2.8,cutSpeed=e=>Math.max(spd(e),T.speed*e.K.spd*.92),reach=e=>cutSpeed(e)*Math.max(0,e.fire-.25);
+/* keep a point of the route on the ice: off the boards (by r) and round the posts */
+function onIce(e,x,z,r=e.K.r+.15){const q={x,z,K:{r}};AR.bound(q,(nx,nz,pen)=>{q.x+=nx*pen;q.z+=nz*pen});for(const p of AR.posts){const dx=q.x-p[0],dz=q.z-p[1],d=hyp(dx,dz)||1,m=p[2]+e.K.r+.3;if(d<m){q.x=p[0]+dx/d*m;q.z=p[1]+dz/d*m}}return[q.x,q.z]}
+/* the player is up against the boards, with no room to pass behind: an arc from the boards on one side of them to the boards on the other */
+function boardArc(e){const P=G.P,x=P.x+P.vx*.3,z=P.z+P.vz*.3,q={x,z,K:{r:e.K.r*2+1.4}};let w=null;AR.bound(q,(nx,nz,pen)=>{if(!w||pen>w[2])w=[nx,nz,pen]});if(!w)return null;
+  const[nx,nz,pen]=w,d=q.K.r-pen,bx=x-nx*d,bz=z-nz*d,R=Math.max(2.3,d+e.K.r+.9),tx=-nz,tz=nx,side=(spd(P)>3?P.vx*tx+P.vz*tz:(e.x-bx)*tx+(e.z-bz)*tz)<0?-1:1,pts=[];
+  for(let k=0;k<=8;k++){const a=k/8*Math.PI,c=Math.cos(a)*side*R,h=Math.sin(a)*R;pts.push(onIce(e,bx+tx*c+nx*h,bz+tz*c+nz*h,e.K.r+.05))}
+  return hyp(pts[0][0]-e.x,pts[0][1]-e.z)+Math.PI*R<reach(e)*.95?pts:null}
+function trapSize(e,any){const P=G.P;if(P.dead||P.dog)return 0;if(any)return 1;const d=hyp(P.x+P.vx*.4-e.x,P.z+P.vz*.4-e.z),R=(reach(e)*.95-d)/(2*Math.PI-1);return R<2.1?0:Math.min(TRAP,R)}
+function bigRing(e){const len=reach(e)*.91,N=26,top=T.speed*e.K.spd,a1=rnd(0,6.28),a2=rnd(0,6.28);if(len<9)return null;let best=null,bs=-1e9;
+  for(let c=0;c<32;c++){const to=(c>>1)*Math.PI/8,dir=c&1?1:-1,r=k=>1+.13*Math.sin(2*k+a1)+.08*Math.sin(3*k+a2);let pts=[],L=0;
+    for(let k=0;k<N;k++){const a=to+Math.PI+dir*k/N*2*Math.PI;pts.push([Math.sin(a)*r(a),Math.cos(a)*r(a)])}
+    for(let k=0;k<N;k++){const p=pts[k],q=pts[(k+1)%N];L+=hyp(p[0]-q[0],p[1]-q[1])}
+    const s=len/L,[ox,oz]=pts[0];pts=pts.map(p=>onIce(e,e.x+(p[0]-ox)*s,e.z+(p[1]-oz)*s));
+    const inside=(x,z)=>{let h=false;for(let k=0,j=N-1;k<N;j=k++){const[x1,z1]=pts[k],[x2,z2]=pts[j];if(z1>z!==z2>z&&x<(x2-x1)*(z-z1)/(z2-z1)+x1)h=!h}return h};
+    let score=0;const m=len/2;for(let x=-m;x<m;x+=.9)for(let z=-m;z<m;z+=.9)if(inside(e.x+x,e.z+z)){const i=ci(e.x+x,e.z+z);if(i>=0&&!cell[i])score++}
+    if(inside(G.P.x,G.P.z))score+=6;for(const f of G.foes)if(f!==e&&!f.dead&&inside(f.x,f.z))score-=4; // better with the player on it, and not their own side
+    score-=Math.abs(angD(Math.atan2(e.vx,e.vz),Math.atan2(pts[2][0]-e.x,pts[2][1]-e.z)))*4*Math.min(1,spd(e)/top);
+    if(score>bs){bs=score;best=pts}}
+  return best}
+function planCut(e){const P=G.P,arc=trapSize(e,1)&&boardArc(e),R=arc?0:trapSize(e);e.cut={R,arc:!!arc,path:arc||(R?null:bigRing(e)),i:arc?0:2,swept:0,a:null,from:null,holes};
+  if(R&&spd(P)>3)e.dir=Math.sign(angD(Math.atan2(e.x-P.x,e.z-P.z),Math.atan2(P.vx,P.vz)))||e.dir} // go round the front, to cut them off
+function cutIce(e){const P=G.P;let c=e.cut;e.hunt=false;
+  if(!c||c.lit!==e.lit||G.time-c.last>.15){planCut(e);c=e.cut;c.lit=e.lit} // just lit, or knocked off course
+  else if(holes>c.holes){planCut(e);c=e.cut;c.lit=e.lit} // that one fell: start another if there is fire left
+  c.last=G.time;let tx=null,tz;
+  if(c.R){const X=P.x+P.vx*.2,Z=P.z+P.vz*.2,d=hyp(e.x-X,e.z-Z),a=Math.atan2(e.x-X,e.z-Z);
+    if(!c.from&&d<c.R*1.35)c.from=[e.x,e.z];if(c.from&&c.a!=null)c.swept+=angD(c.a,a)*e.dir;c.a=a;
+    if(c.swept<2&&Math.max(0,d-c.R)+(2*Math.PI-Math.max(0,c.swept))*c.R>reach(e)*1.12&&reach(e)>11){c.R=0;c.path=bigRing(e);c.i=2} // they are getting away
+    else if(c.swept>4.6)[tx,tz]=c.from;
+    else{const b=a+e.dir*.75,r=c.R*(1+.1*Math.sin(2*b+e.orb));[tx,tz]=onIce(e,X+Math.sin(b)*r,Z+Math.cos(b)*r)}}
+  if(c.arc){const p=c.path;while(c.i<8&&hyp(p[c.i][0]-e.x,p[c.i][1]-e.z)<(c.i?1:.45))c.i++;[tx,tz]=p[c.i]}
+  else if(c.path&&!c.R){const N=c.path.length;if(c.i>N*.55&&c.i<N&&hyp(c.path[0][0]-e.x,c.path[0][1]-e.z)>reach(e)*.9-1)c.i=N; // the fire is running out: straight back to the start
+    while(c.i<N+3&&hyp(c.path[c.i%N][0]-e.x,c.path[c.i%N][1]-e.z)<1.3)c.i++;if(c.i<N+3)[tx,tz]=c.path[c.i%N]}
+  if(tx==null||e.fire<.4&&wet(e.x,e.z))[tx,tz]=dryNear(e.x,e.z); // nothing left to cut: get off the water
+  const l=hyp(tx-e.x,tz-e.z)||1,m=Math.min(1,l/.5);e.ix=(tx-e.x)/l*m;e.iz=(tz-e.z)/l*m}
