@@ -112,7 +112,7 @@ function overlay(dt){for(const f of G.foes){pv.set(f.x,2.5*f.K.s+f.y,f.z).projec
   $('itemB').hidden=!it;if(it){const t=it.verb[0].toUpperCase()+it.verb.slice(1)+' '+it.name.toLowerCase();if($('itemB').textContent!==t)$('itemB').textContent=t}
   document.querySelector('[data-b=check]').classList.toggle('cd',G.P.cd>0);
   msgT-=dt;if(msgT<=0)$('msg').style.opacity=0}
-function frame(rd,draw=true){pollPad();replayOff();let dt=Math.min(rd,.05);const run=['play','over','won','menu','end'].includes(G.mode);let sd=dt;
+function frame(rd,draw=true){pollPad();if(typeof FILM!=='undefined'&&FILM.on)return filmFrame(rd,draw);replayOff();let dt=Math.min(rd,.05);const run=['play','over','won','menu','end'].includes(G.mode);let sd=dt;
   if(G.stop>0){G.stop-=dt;sd=0}if(G.slow>0){G.slow-=dt;sd*=.35}sd*=roundPace();stepRound(dt);
   if(run){let n=Math.max(1,Math.ceil(sd/.0085));if(sd>0)for(let i=0;i<n;i++)step(sd/n);all().forEach(s=>pose(s,Math.max(sd,.001)))}
   for(const c of chips)if(c.l>0&&run){c.l-=sd;c.v[1]-=14*sd;c.m.position.x+=c.v[0]*sd;c.m.position.y=Math.max(.08,c.m.position.y+c.v[1]*sd);c.m.position.z+=c.v[2]*sd;if(c.l<=0)c.m.visible=false}

@@ -34,7 +34,7 @@
 <div class="screen" id="menu"><div class="in">
   <h1 id="mT">Ice brawl greybox</h1>
   <p id="mP">Build speed, hit people. Everything hurts more the faster you are going, and boards hurt most. In the pit, steel hits hardest and quilted padding softens the blow.</p>
-  <button class="go" id="goB">Start</button><button class="alt" id="reB" hidden>Restart</button><button class="alt" id="prB">Practice</button><button class="alt" id="arB"></button>
+  <button class="go" id="goB">Start</button><button class="alt" id="reB" hidden>Restart</button><button class="alt" id="prB">Practice</button><button class="alt" id="arB"></button><button class="alt" id="inB">Watch intro</button>
   <p id="padS">Looking for a controller…</p>
   <h2>Your skater</h2><button class="alt" id="catB"></button><p id="statL" role="status"></p><div id="stats"></div>
   <button class="alt" id="evB">Even out stats</button>
@@ -43,6 +43,8 @@
   <h2>Tuning</h2><p>Changes apply straight away and are remembered on this device.</p><div id="tune"></div>
   <button class="alt" id="rsB">Reset tuning</button>
 </div></div>
+
+<div id="film"><i id="filmB"></i><p id="filmC" role="status"></p><button id="filmS">Skip</button></div>
 
 <div id="bind" role="dialog" aria-modal="true" aria-labelledby="bindT" hidden><div>
   <h2 id="bindT"></h2><p id="bindP"></p><p id="bindS"></p><button class="alt" id="bindX">Cancel</button>
@@ -58,6 +60,7 @@
 <script src="js/effects.js"></script>
 <script src="js/fur.js"></script>
 <script src="js/damage.js"></script>
+<script src="js/claws.js"></script>
 <script src="js/kitten.js"></script>
 <script src="js/skaters.js"></script>
 <script src="js/state.js"></script>
@@ -73,6 +76,13 @@
 <script src="js/menus.js"></script>
 <script src="js/rounds.js"></script><script src="js/finisher.js"></script>
 <script src="js/main.js"></script>
+<script src="js/intro-sets.js"></script>
+<script src="js/intro-places.js"></script>
+<script src="js/intro-props.js"></script>
+<script src="js/hair.js"></script>
+<script src="js/intro.js"></script>
+<script src="js/intro-shots.js"></script>
+<script src="js/intro-look.js"></script>
 <script>if(!window.THREE)document.getElementById('padS').textContent='The 3D library did not load.'</script>
 </body>
 </html>
