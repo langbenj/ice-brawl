@@ -4,7 +4,7 @@ Greybox prototype of a 3D skating brawler. Three.js r128 (vendored), plain HTML,
 
 ## Run and test
 - Play: open `index.html`, or `python3 -m http.server`.
-- Test: `python3 tests/playtest.py` (Playwright with Chromium). It drives a fake gamepad, checks every move, plays full matches with a bot and saves screenshots in `tests/shots`. An `ERR` line or `ESCAPE` means something broke. `python3 tests/kitten.py` checks the kitten's model, poses and skins (`BAD` or `ERR`).
+- Test: `python3 tests/playtest.py` (Playwright with Chromium). It drives a fake gamepad, checks every move, plays full matches with a bot in every arena in `ARENAS` and saves screenshots in `tests/shots`. It exits with 1, and lists what broke at the end, on a page error (`ERR`), a failed check (`FAIL`) or a skater past the boards (`ESCAPE`, measured with the arena's own `bound`). A new section is a `run(...)` with its checks. `python3 tests/kitten.py` checks the kitten's model, poses and skins (`BAD` or `ERR`).
 
 ## Layout
 Files in `js/` are plain scripts sharing one global scope, loaded in the order listed in `index.html`.
@@ -35,7 +35,7 @@ Files in `js/` are plain scripts sharing one global scope, loaded in the order l
 `assets/kitten.js` (model and fur mask), `assets/cat-*.js` (skins) and `assets/cat-damage.js` (where it rips, made by `damage.py`) are base64 in plain scripts so the game runs straight from disk. Don't edit them: they are made by `docs/characters/angel-kitten/model/tools/pack.py`. They load after the game starts; the blocky skater plays until then, or if they fail.
 
 ## Adding an arena
-Add an entry to `ARENAS` with `bound` (push a skater back inside and report the wall normal), `posts`, `clamp` (a safe target for AI), `spot` (spawn points; an optional fifth value makes the skater wait in a tunnel, then skate in, see `enter` in `simulation.js`), a Three.js group and lighting. The menu picks it up. Some pit-only features check `ARk==='pit'`: board materials, intro shot, crowd, gates.
+Add an entry to `ARENAS` with `bound` (push a skater back inside and report the wall normal), `posts`, `clamp` (a safe target for AI), `spot` (spawn points; an optional fifth value makes the skater wait in a tunnel, then skate in, see `enter` in `simulation.js`), a Three.js group and lighting. The menu and the play-test pick it up. Some pit-only features check `ARk==='pit'`: board materials, intro shot, crowd, gates.
 
 ## Design decisions
 - Hockey-style controls: left stick skates, right stick flick body checks. Tricks have their own buttons; LB is the Showstopper.
