@@ -4,20 +4,21 @@
    Until they have loaded, or if they never do, the player keeps the blocky skater */
 const KITTEN={glb:'',mask:'',skins:{}};
 /* name, fur length, strand thickness, shagginess (how much the length varies) */
-const CATS={persian:['Orange',1.55,.88,1],tortie:['Tortoiseshell Persian',1.55,.88,1],calico:['Calico',1.1,1,1],original:['Original',1.25,1,1],siamese:['Siamese',.62,.95,.5],'maine-coon':['Maine Coon',1.35,.9,1],bengal:['Bengal',.5,.95,.5],'british-shorthair':['British Shorthair',.8,1.12,.6]};
+const CATS={persian:['Orange',1,.95,.85],tortie:['Persian',1.55,.88,1],calico:['Calico',1.45,.9,1],original:['Original',1.25,1,1],siamese:['Siamese',.62,.95,.5],'maine-coon':['Maine Coon',1.35,.9,1],bengal:['Bengal',.5,.95,.5],'british-shorthair':['British Shorthair',.8,1.12,.6]};
+const HAIR=1.75; // hair length for every cat: the preview page's slider, where 1 is 100%
 let CAT=null,catK='persian';try{const k=localStorage.getItem('icebrawl-breed');if(CATS[k])catK=k}catch(e){}
 const addJs=src=>new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=()=>no(Error('could not load '+src));document.head.append(s)});
 const catTex=src=>new Promise((ok,no)=>new THREE.TextureLoader().load(src,t=>{t.flipY=false;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=4;ok(t)},undefined,no));
 async function catSkin(k){catK=k;if(!CAT)return;
   if(!CAT.maps[k]){if(!KITTEN.skins[k])await addJs('assets/cat-'+k+'.js');CAT.maps[k]=await catTex(KITTEN.skins[k])}
-  if(catK!==k)return;CAT.body.material.map=CAT.fur.shell.material.map=CAT.maps[k];CAT.fur.uniforms.furLength.value=CATS[k][1];CAT.fur.uniforms.thick.value=CATS[k][2];CAT.fur.uniforms.shag.value=CATS[k][3];CAT.tufts.visible=k==='maine-coon'}
+  if(catK!==k)return;CAT.body.material.map=CAT.fur.shell.material.map=CAT.maps[k];CAT.fur.uniforms.furLength.value=CATS[k][1]*HAIR;CAT.fur.uniforms.thick.value=CATS[k][2];CAT.fur.uniforms.shag.value=CATS[k][3];CAT.tufts.visible=k==='maine-coon'}
 const catReady=(async()=>{
   await addJs('assets/kitten.js');const bytes=Uint8Array.from(atob(KITTEN.glb),c=>c.charCodeAt(0));KITTEN.glb='';
   const bitmap=window.createImageBitmap;window.createImageBitmap=undefined; // textures as plain images, which every host allows
   let gl;try{gl=await new Promise((ok,no)=>new THREE.GLTFLoader().parse(bytes.buffer,'',ok,no))}finally{window.createImageBitmap=bitmap}
-  const c={g:new THREE.Group(),B:{},at:{},sp:{},maps:{},rest:{},off:0,yaw:0,t:0,cap:18};gl.scene.traverse(o=>{if(o.isBone)c.B[o.name]=o;if(o.name==='EarTufts')c.tufts=o;if(o.isMesh){o.castShadow=true;o.frustumCulled=false;if(o.geometry.attributes._fur)c.body=o}});
+  const c={g:new THREE.Group(),B:{},at:{},sp:{},maps:{},rest:{},off:0,yaw:0,t:0,cap:30};gl.scene.traverse(o=>{if(o.isBone)c.B[o.name]=o;if(o.name==='EarTufts')c.tufts=o;if(o.isMesh){o.castShadow=true;o.frustumCulled=false;if(o.geometry.attributes._fur)c.body=o}});
   c.body.material.map.encoding=THREE.LinearEncoding;c.maps.original=c.body.material.map; // the game draws colours as they are
-  const mask=await catTex(KITTEN.mask);c.fur=growFur(c.body,mask,{layers:18});if(matchMedia('(pointer:coarse)').matches)c.cap=12;
+  const mask=await catTex(KITTEN.mask);c.fur=growFur(c.body,mask,{layers:30});if(matchMedia('(pointer:coarse)').matches)c.cap=16;
   c.body.skeleton.bones.forEach((b,i)=>{c.rest[b.name]=new THREE.Vector3().setFromMatrixPosition(new THREE.Matrix4().copy(c.body.skeleton.boneInverses[i]).invert());c.at[b.name]=[0,0,0]});
   /* points that must not sink into the ice: blades first, then head and seat */
   c.pts=[['LeftFoot',.17,-.945,.33],['LeftFoot',.17,-.945,-.1],['RightFoot',-.17,-.945,.33],['RightFoot',-.17,-.945,-.1],['Head',0,.55,-.25],['Head',0,.9,0],['Head',.4,.5,0],['Head',-.4,.5,0],['Head',0,.35,.46],['Hips',0,-.38,-.2],['LeftHand',.62,-.2,.2],['RightHand',-.62,-.2,.2]].map(([n,x,y,z])=>[c.B[n],new THREE.Vector3(x,y,z).sub(c.rest[n])]);
@@ -92,5 +93,5 @@ function poseCat(S,dt){const c=S.cat,B=c.B,at=c.at,b=S.b,v=S.st==='enter'&&S.wai
   const a=-(S.f+b.rotation.y),vx=S.vx*Math.cos(a)+S.vz*Math.sin(a),vz=-S.vx*Math.sin(a)+S.vz*Math.cos(a);catV.set(clamp(-vx*.05,-.6,.6),-.06-clamp(S.y>.02?S.vy*.05:0,-.5,.5),clamp(-vz*.05,-.6,.6));c.fur.bend.lerp(catV,1-Math.exp(-dt*9));c.fur.uniforms.time.value=t;
   const hot=S.flash>0?.75:0;c.body.material.emissive.setScalar(hot);c.fur.shell.material.emissive.setScalar(hot)}
 /* full fur close up, fewer layers when the kitten is small on screen (no visible difference), fewer still on a slow device */
-let furT=0,furN=0;function furPace(d){if(!CAT)return;const n=Math.round(clamp(165/cam.position.distanceTo(G.P.g.position),Math.min(7,CAT.cap),CAT.cap));if(n!==CAT.fur.layers)CAT.fur.layers=n;
+let furT=0,furN=0;function furPace(d){if(!CAT)return;const n=Math.round(clamp(210/cam.position.distanceTo(G.P.g.position),Math.min(7,CAT.cap),CAT.cap));if(n!==CAT.fur.layers)CAT.fur.layers=n;
   if(G.mode!=='play'||d>.25||d<=0)return;furT+=d;if(++furN<60)return;if(furT/furN>1/42&&CAT.cap>4)CAT.cap-=3;furT=furN=0}

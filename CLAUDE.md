@@ -36,7 +36,7 @@ Add an entry to `ARENAS` with `bound` (push a skater back inside and report the 
 
 ## Design decisions
 - Hockey-style controls: left stick skates, right stick flick body checks. Tricks have their own buttons; LB is the Showstopper.
-- The player is the angel kitten, orange by default (`persian` in `CATS`); opponents are still blocky. The kitten is only a look: hits, speed and timing come from the plain body. Fur layers drop with distance and on slow devices (`furPace`).
+- The player is the angel kitten, orange by default (`persian` in `CATS`, a short-haired ginger tabby); Orange, Calico and Persian (`tortie`) are painted after photos of real cats, by request; opponents are still blocky. The kitten is only a look: hits, speed and timing come from the plain body. Fur layers drop with distance and on slow devices (`furPace`).
 - No punch. Death spiral (X / J) grabs, swings and throws; flying camel (RB / Y key) is the long leaping kick. Takeoff speed decides a single, double or triple axel (`AXEL` in `combat.js`).
 - Blocking never stops movement: it caps speed at `BLOCK` (`simulation.js`), and no attack can start while it is held.
 - Damage scales with speed. Moves that connect can cancel into a different move. Variety pleases the crowd (`please`, `G.mood`, never shown), and a pleased crowd throws gifts more often.
