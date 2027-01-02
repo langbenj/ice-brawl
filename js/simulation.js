@@ -99,7 +99,7 @@ function ai(e,dt){if(e.st==='enter'){const s=e.wait<=0?1/7:0;e.ix=e.vx*s;e.iz=e.
   if(G.practice&&!G.spar||P.dead||P.st==='down'||P.dog){e.orb+=dt*.25*e.dir;if(G.practice)return}
   if(e.fire>0){cutIce(e);return}
   if(shots.length)guard(e);if(e.guard>0){e.guard-=dt;e.wantBrace=true;return}
-  if(e.stars>=STAR_MAX&&d<7&&P.st!=='super'&&!P.dog){e.hunt=false;if(act(e,'super'))return}
+  if(e.stars>=STAR_MAX&&d<7&&P.st!=='super'&&!P.dog&&!P.dead){e.hunt=false;if(act(e,'super'))return}
   if(e.item&&armed(e,d,dt))return;
   e.atkT-=dt;const busy=G.foes.filter(f=>f!==e&&!f.dead&&(f.hunt||f.st==='wind')).length;
   if(e.atkT<=0&&!e.hunt&&busy<(G.wave>2?3:2)&&!P.dead){e.hunt=true;const A=e.K.atk;e.plan=A[Math.random()*A.length|0];e.huntT=4}

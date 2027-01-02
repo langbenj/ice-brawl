@@ -1,16 +1,17 @@
 """Checks the kitten that the player wears: it loads, every state gives a sound pose with the blades on the ice, flames follow
 the feet, all skins load, and the blocky skater still works when the model is missing. `ERR` or `BAD` means something broke.
-usage: kitten.py [a cat from CATS]; Zoey by default. `kitten.py persian` checks the first kitten's model. The two can run at the same time."""
+usage: kitten.py [a cat from CATS]; Zoey by default. `kitten.py persian` checks the first kitten's model, `crochet` and `nub` the other two. They can run at the same time."""
 import sys
 from playwright.sync_api import sync_playwright
 from pathlib import Path
+from chrome import launch
 ROOT=Path(__file__).resolve().parent.parent
 with sync_playwright() as p:
-    b=p.chromium.launch(args=['--use-gl=swiftshader','--enable-webgl','--ignore-gpu-blocklist'])
+    b=launch(p)
     def page(block=False):
         g=b.new_page(viewport={'width':320,'height':240});g.on('pageerror',lambda e:print('ERR',e));g.on('console',lambda m:print('ERR',m.text[:400]) if m.type=='error' and 'ERR_FAILED' not in m.text else None);g.add_init_script('window.__manual=true;try{localStorage.setItem("icebrawl-cat","'+(sys.argv+['zoey'])[1]+'")}catch(e){}');g.route('**/fonts.g*/**',lambda r:r.abort())
         if block:g.route('**/assets/**',lambda r:r.abort())
-        g.goto((ROOT/'index.html').as_uri());return g,g.evaluate('catReady')
+        g.goto((ROOT/'index.html').as_uri());return g,g.evaluate('foeReady.then(()=>catReady)')
     g,ok=page();print('kitten loaded: '+g.evaluate('catK') if ok else 'BAD kitten did not load')
     print('states',g.evaluate("""()=>{const X=__game,G=X.G,bad=[],seen=new Set(),v=new THREE.Vector3();X.T.god=true;document.getElementById('prB').click();let sink=0,float=0,n=0;const claw={},nose=new THREE.Vector3();
      const f=k=>{for(let i=0;i<k;i++){G.stop=G.slow=0;X.frame(1/60,false);const P=G.P;seen.add(P.st+(P.st==='super'?P.sn:P.st==='counter'?P.ck:''));CAT.g.updateMatrixWorld(true);let low=9;for(const[bo,q]of CAT.pts)low=Math.min(low,v.copy(q).applyMatrix4(bo.matrixWorld).y);

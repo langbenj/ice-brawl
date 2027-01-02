@@ -11,15 +11,15 @@ const ITEMS={
  wax:{name:'Skate wax',verb:'use',make:g=>{box(.7,.26,.42,mat(0x49c26b),0,.15,0,g);box(.5,.06,.24,mat(0xffffff),0,.3,0,g)}},
  bell:{name:'Cowbell',verb:'ring',make:g=>{box(.5,.45,.32,mat(0xd9a521),0,.25,0,g);box(.34,.16,.24,mat(0xd9a521),0,.54,0,g);box(.1,.14,.1,mat(0x3d4145),0,.02,0,g)}},
  jar:{name:'Moth jar',verb:'throw',fly:true,make:g=>{box(.56,.62,.56,mat(0xbfe3ee,{transparent:true,opacity:.55}),0,.36,0,g);box(.6,.16,.6,mat(0xb58a3a),0,.75,0,g);for(const[x,y,z]of[[-.12,.25,.1],[.13,.45,-.08],[0,.35,.16]])box(.16,.05,.12,mat(0x8a6c40),x,y,z,g)}},
- whistle:{name:'Dog whistle',verb:'blow',make:g=>{box(.5,.42,.4,mat(0xc9ced3),-.08,.3,0,g);box(.55,.2,.26,mat(0xc9ced3),.35,.42,0,g);box(.16,.06,.2,mat(0x17140f),.12,.53,0,g);const r=new THREE.Mesh(new THREE.TorusGeometry(.2,.05,6,14),mat(0xc22a2a));r.position.set(-.42,.45,0);g.add(r)}},
- flame:{name:'Flaming skates',make:g=>{for(const s of[-.22,.22]){box(.24,.42,.28,mat(0x26282b),s,.42,-.1,g);box(.24,.2,.52,mat(0x26282b),s,.28,.02,g);box(.06,.12,.66,mat(0xe3e6e8),s,.1,0,g);const f=new THREE.Mesh(new THREE.ConeGeometry(.17,.6,5),new THREE.MeshBasicMaterial({color:0xff7a14}));f.position.set(s,.85,-.1);g.add(f);const y=new THREE.Mesh(new THREE.ConeGeometry(.1,.38,5),new THREE.MeshBasicMaterial({color:0xffd23f}));y.position.set(s,.78,.06);g.add(y)}}}};
+ whistle:{name:'Dog whistle',verb:'blow',make:g=>{box(.5,.42,.4,mat(0xc9ced3),-.08,.3,0,g);box(.55,.2,.26,mat(0xc9ced3),.35,.42,0,g);box(.16,.06,.2,mat(0x17140f),.12,.53,0,g);const r=new THREE.Mesh(shape('Torus',.2,.05,6,14),mat(0xc22a2a));r.position.set(-.42,.45,0);g.add(r)}},
+ flame:{name:'Flaming skates',make:g=>{for(const s of[-.22,.22]){box(.24,.42,.28,mat(0x26282b),s,.42,-.1,g);box(.24,.2,.52,mat(0x26282b),s,.28,.02,g);box(.06,.12,.66,mat(0xe3e6e8),s,.1,0,g);const f=new THREE.Mesh(shape('Cone',.17,.6,5),new THREE.MeshBasicMaterial({color:0xff7a14}));f.position.set(s,.85,-.1);g.add(f);const y=new THREE.Mesh(shape('Cone',.1,.38,5),new THREE.MeshBasicMaterial({color:0xffd23f}));y.position.set(s,.78,.06);g.add(y)}}}};
 const MAX_ITEMS=3,LIE=15;let items=[],shots=[],buzzAt=9,
   flown=null; // the last thing thrown: camera() follows it, and lingers a moment (`hold`) where it ends up
 const model=k=>{const g=new THREE.Group();ITEMS[k].make(g);g.scale.setScalar(1.7);scene.add(g);return g};
 function clearItems(){for(const q of[...items,...shots]){scene.remove(q.g);q.ring&&scene.remove(q.ring)}items=[];shots=[];flown=null;dogOff();clearStars();waves=[];for(const S of all())if(S.item){scene.remove(S.item.g);S.item=null}G.buzz=0}
 /* lob one in from the stands to somewhere near the player */
 function tossItem(k,x,z){const ks=Object.keys(ITEMS);k=k||ks[Math.random()*ks.length|0];if(x==null){const a=rnd(0,6.28),d=rnd(3,8);[x,z]=AR.clamp(G.P.x+Math.sin(a)*d,G.P.z+Math.cos(a)*d);for(const p of AR.posts)if(hyp(x-p[0],z-p[1])<p[2]+1)x+=3;[x,z]=dryNear(x,z)}
-  const a=Math.atan2(x,z)+rnd(-.5,.5),t=1.2,sx=Math.sin(a)*21,sz=Math.cos(a)*21,ring=new THREE.Mesh(new THREE.RingGeometry(.62,.78,28),new THREE.MeshBasicMaterial({color:0xffd23f,transparent:true,opacity:.9}));
+  const a=Math.atan2(x,z)+rnd(-.5,.5),t=1.2,sx=Math.sin(a)*21,sz=Math.cos(a)*21,ring=new THREE.Mesh(shape('Ring',.62,.78,28),new THREE.MeshBasicMaterial({color:0xffd23f,transparent:true,opacity:.9}));
   ring.rotation.x=-Math.PI/2;ring.position.set(x,.05,z);scene.add(ring);items.push({k,g:model(k),ring,x:sx,y:4.5,z:sz,vx:(x-sx)/t,vz:(z-sz)/t,vy:(21*t*t/2-4.5)/t,l:LIE,down:false});snd(620,.35,.14)}
 /* put one straight on the ice */
 function layItem(k,x,z){tossItem(k,x,z);Object.assign(items[items.length-1],{x,z,y:0,vx:0,vz:0,vy:0,down:true})}

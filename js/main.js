@@ -5,10 +5,21 @@ function step(dt){G.time+=dt;if(G.mode==='play')readPlayer(dt);else{G.P.ix=G.P.i
   G.chainT-=dt;if(G.chainT<=0)G.chain.length=0;
   for(const f of G.foes)if(f.dead)f.fade-=dt;
   G.foes=G.foes.filter(f=>{if(f.dead&&f.fade<=0){drop(f);return false}return true})}
+/* Only the look, here: where the sim turns or moves someone in a single frame, what is drawn catches up quickly instead.
+   S.tw: how far the drawn body still is from S.f, after a spinning move ends or when grabbed. A spin runs on the way it was going */
+const TURNS=['camel','spin','super','counter','check','sweep','axel','throw','coil'];
+function easeTurn(S,to,dt){const d=S.spin-(S.sp0||0);if(Math.abs(d)>.001&&Math.abs(d)<3)S.sdir=Math.sign(d);S.sp0=S.spin;
+  if(S.yaw!=null&&S.st!==S.st0||S.turnEnd){S.turnEnd=false;if(TURNS.includes(S.st))S.tw=0;else{S.tw=angD(to,S.yaw);if(['camel','spin','super','counter'].includes(S.st0)&&S.tw*S.sdir>.6)S.tw-=S.sdir*2*Math.PI}}
+  S.st0=S.st;if(S.tw)S.tw=Math.sign(S.tw)*Math.max(0,Math.abs(S.tw)-Math.min(18,Math.abs(S.tw)*12+.4)*dt);S.yaw=to+(S.tw||0)}
+/* whoever lies by the boards or a post is drawn further in, so that no part of them goes through. S.in is that shift */
+const upV=new THREE.Vector3();
+function keepIn(S,w){const s=S.K.s,g=S.g,b=S.b;S.in=null;if(w<.02)return;const c=Math.cos(g.rotation.y),n=Math.sin(g.rotation.y),lx=b.position.x*s,lz=b.position.z*s,x0=S.x+lx*c+lz*n,z0=S.z-lx*n+lz*c,q={x:x0,z:z0,K:{r:0}};
+  const push=(x,z,pen)=>{q.x+=x*pen;q.z+=z*pen},free=(u,r)=>{upV.set(0,u,0).applyEuler(b.rotation);const ax=(upV.x*c+upV.z*n)*s,az=(-upV.x*n+upV.z*c)*s;q.x+=ax;q.z+=az;q.K.r=r*s;AR.bound(q,push);for(const p of AR.posts){const dx=q.x-p[0],dz=q.z-p[1],d=hyp(dx,dz)||1;if(d<p[2]+q.K.r)push(dx/d,dz/d,p[2]+q.K.r-d)}q.x-=ax;q.z-=az};
+  free(1.95,.5);free(1,.55);free(0,.4);free(1.95,.5);const ox=(q.x-x0)*w,oz=(q.z-z0)*w;S.in=[ox,oz];b.position.x+=(ox*c-oz*n)/s;b.position.z+=(ox*n+oz*c)/s}
 function pose(S,dt){const v=S.st==='enter'&&S.wait>0?0:spd(S),st=S.st,el=(S.t0||0)-S.t,g=S.g,b=S.b;g.position.set(S.x,0,S.z);g.rotation.y=S.f;b.position.y=S.y/S.K.s;
   S.stride+=dt*(3+v*.5)*(hyp(S.ix,S.iz)>.1?1:.0);const k=st==='free'||st==='enter'?Math.sin(S.stride)*Math.min(1,v/5)*(hyp(S.ix,S.iz)>.1?1:.1):0;
   let p=.12+Math.min(v*.018,.25)+(S.hus?.18:0),r=S.lean,lx=k*.55,rx=-k*.55,lz=-Math.max(0,k)*.35,rz=Math.max(0,-k)*.35,al=-k*.8,ar=k*.8,azl=-.12,azr=.12,hy=0;
-  if(S.brace>0){p=-.25;r=.1;azl=-.2;azr=.2;al=ar=-1.7;b.rotation.y+=(.5-b.rotation.y)*.3}else b.rotation.y=S.spin;
+  if(S.brace>0){p=-.25;r=.1;azl=-.2;azr=.2;al=ar=-1.7;b.rotation.y+=(.5-b.rotation.y)*.3;S.braced=true}else{b.rotation.y=S.spin;if(S.braced){S.braced=false;S.turnEnd=true}}
   if(st==='check'){p=.65;r=.35;al=ar=.5}
   if(st==='spin'){azl=-1.5;azr=1.5;al=ar=0;p=.05;rz=1.1}
   const sm=st==='super'?SHOW[S.sn].m:null; // showstopper tricks
@@ -25,7 +36,8 @@ function pose(S,dt){const v=S.st==='enter'&&S.wait>0?0:spd(S),st=S.st,el=(S.t0||
   if(st==='wind'){p=-.25;const s=Math.sin(G.time*50)*.05;r=s;al=ar=1}
   if(st==='wob'){r=Math.sin(G.time*22)*.3;azl=-1.2;azr=1.2}
   if(st==='hit'){p=-.5;al=ar=-.8}
-  let tp=0;if(st==='down'){tp=Math.min(1,el/.2);if(!S.dead&&S.t<.3)tp=S.t/.3;p=-1.5*tp;hy=.1*tp;r=0}
+  /* how far they lie, 0 to 1: it goes on from how they were, so someone hit or thrown while lying down stays down. In the water they go under upright */
+  if(st==='down'){if(S.sunk)S.lay*=Math.exp(-dt*9);else{S.lay=Math.max(S.lay||0,Math.min(1,el/.2));if(!S.dead&&S.t<.3)S.lay=Math.min(S.lay,S.t/.3)}p=-1.5*S.lay;hy=.1*S.lay;r=0}else S.lay=clamp(-angD(0,b.rotation.x)/1.5,0,1);
   if(st==='coil'){p=.34;hy=-.2;lx=-.75;rx=.65;al=.9;ar=-1.3;azl=-.5;azr=.3} // winding up for the final hit
   if(st==='grab'){p=.45;al=ar=-1.6}
   if(st==='spiral'){p=-.3;hy=-.12;lx=-.5;rx=.3;al=ar=-1.3}
@@ -42,12 +54,18 @@ function pose(S,dt){const v=S.st==='enter'&&S.wait>0?0:spd(S),st=S.st,el=(S.t0||
   if(sm&&SHOW[S.sn].vy){b.rotation.x=S.flip;b.rotation.z=S.roll}b.position.y+=hy;
   /* camel, flips and cartwheels turn about the hips or waist instead of the feet */
   const piv=st==='camel'||sm==='camel'?.85:sm&&SHOW[S.sn].vy||ck==='flipkick'?1.05:0;b.rotation.order=piv?'YXZ':'XYZ';
-  if(piv){pv.set(0,piv,0).applyEuler(b.rotation);b.position.x=-pv.x;b.position.z=-pv.z;b.position.y+=piv-pv.y}else b.position.x=b.position.z=0;
+  if(piv){S.pw=1;S.pv=piv}else S.pw=S.pw>.01?S.pw*Math.exp(-dt*12):0; // and back to the feet, not at once
+  if(S.pw){pv.set(0,S.pv,0).applyEuler(b.rotation);b.position.x=-pv.x*S.pw;b.position.z=-pv.z*S.pw;b.position.y+=(S.pv-pv.y)*S.pw}else b.position.x=b.position.z=0;
+  easeTurn(S,S.f+b.rotation.y,dt);g.rotation.y=S.f+(S.tw||0);
+  /* in a death spiral: far enough out for their paws to end up in the player's */
+  {const P=G.P,on=st==='held'&&P.held===S&&S.cat;S.far=on?S.far+(GRIP+1.75*S.K.s-hyp(S.x-P.x,S.z-P.z)-S.far)*(1-Math.exp(-dt*16)):(S.far||0)*Math.exp(-dt*9);b.position.z+=S.far/S.K.s}
+  keepIn(S,st==='held'?1:st==='down'?S.lay:0);
   const L=(o,x,z)=>{o.rotation.x+=(x-o.rotation.x)*q;o.rotation.z+=(z-o.rotation.z)*q};L(S.LL,lx,lz);L(S.LR,rx,rz);L(S.AL,al,azl);L(S.AR,ar,azr);
   S.m.color.setHex(S.flash>0?0xffffff:S.K.col);if(S.dead)g.scale.setScalar(S.K.s*clamp(S.fade*2,.01,1));
   b.visible=!(S.inv>0&&st!=='super'&&st!=='counter'&&S===G.P&&Math.sin(G.time*40)>.4);
   if(S!==G.P){S.warn.visible=st==='wind';if(st==='wind')S.warn.scale.setScalar(.8+S.t/S.t0*1.1)}
   const rr={grab:1.75,camel:2.5*S.K.s,spin:2+S.K.s-1,sweep:1.35*S.K.s,axel:AXEL[S.lv||1].r,super:2.6}[st]||S.K.r;S.dbg.visible=T.boxes;S.dbg.position.set(S.x,.05,S.z);S.dbg.scale.setScalar(rr);if(S.cat)poseCat(S,dt)}
+const GRIP=.56;
 
 const pv=new THREE.Vector3(),lk=new THREE.Vector3(),rp=new THREE.Vector3(),rl=new THREE.Vector3(0,.5,-2);let W=0,H=0,evK=0;
 /* everything the camera does runs through soft springs: no value ever jumps. w is stiffness, higher is quicker */
@@ -99,7 +117,7 @@ function arenaFx(dt){G.cheer=Math.max(0,G.cheer-dt*.7);if(ARk!=='pit')return;if(
 function readyPrompt(on){const e=$('ready');e.classList.toggle('tap',dev==='touch');if(on){const t=dev==='pad'?'Press '+bindN('super'):dev==='touch'?'Tap Showstopper':'Press H';if($('readyK').textContent!==t)$('readyK').textContent=t}
   if(e.hidden===!on)return;e.hidden=!on;if(on){G.cheer=Math.max(G.cheer,1);[440,660,990].forEach((f,i)=>setTimeout(()=>snd(f,.35,.2),i*90))}}
 const tagAt=(S,x,y)=>{S.tag.style.transform=`translate(${x}px,${y}px) translate(-50%,-100%)`;const t='★'.repeat(S.stars);if(S.tagS.textContent!==t)S.tagS.textContent=t};
-function overlay(dt){for(const f of G.foes){pv.set(f.x,2.5*f.K.s+f.y,f.z).project(cam);const x=(pv.x+1)/2*W,y=(1-pv.y)/2*H,on=x>10&&x<W-10&&y>10&&y<H-10;const up=!f.dead&&f.g.visible;f.tag.style.display=on&&up?'':'none';f.arr.style.display=!on&&up?'':'none';
+function overlay(dt){for(const f of G.foes){pv.set(f.x+(f.in?f.in[0]:0),2.5*f.K.s+f.y+(f.item?.5+.75*f.K.s:0),f.z+(f.in?f.in[1]:0)).project(cam);const x=(pv.x+1)/2*W,y=(1-pv.y)/2*H,on=x>10&&x<W-10&&y>10&&y<H-10;const up=!f.dead&&f.g.visible;f.tag.style.display=on&&up?'':'none';f.arr.style.display=!on&&up?'':'none';
     if(on){tagAt(f,x,y);f.tagH.style.width=clamp(f.hp/f.K.hp*100,0,100)+'%'}else{const a=Math.atan2(y-H/2,x-W/2);f.arr.style.transform=`translate(${clamp(x,18,W-18)}px,${clamp(y,18,H-18)}px) rotate(${a}rad)`;f.arr.style.borderLeftColor=f.st==='wind'?'#ff3b3b':'#fff'}}
   $('tags').style.opacity=G.round>0?0:1;
   for(const n of nums){if(n.l<=0)continue;n.l-=dt;n.p.y+=dt*1.6;pv.copy(n.p).project(cam);n.e.style.transform=`translate(${(pv.x+1)/2*W-12}px,${(1-pv.y)/2*H-20}px)`;n.e.style.opacity=n.l>0?clamp(n.l*3,0,1):0}
@@ -114,11 +132,11 @@ function overlay(dt){for(const f of G.foes){pv.set(f.x,2.5*f.K.s+f.y,f.z).projec
   msgT-=dt;if(msgT<=0)$('msg').style.opacity=0}
 function frame(rd,draw=true){pollPad();if(typeof FILM!=='undefined'&&FILM.on)return filmFrame(rd,draw);replayOff();let dt=Math.min(rd,.05);const run=['play','over','won','menu','end'].includes(G.mode);let sd=dt;
   if(G.stop>0){G.stop-=dt;sd=0}if(G.slow>0){G.slow-=dt;sd*=.35}sd*=roundPace();stepRound(dt);
-  if(run){let n=Math.max(1,Math.ceil(sd/.0085));if(sd>0)for(let i=0;i<n;i++)step(sd/n);all().forEach(s=>pose(s,Math.max(sd,.001)))}
+  if(run){let n=Math.max(1,Math.ceil(sd/.0085));if(sd>0)for(let i=0;i<n;i++)step(sd/n);all().forEach(s=>pose(s,Math.max(sd,.001)));if(G.P.held&&G.P.st==='spiral')gripCat(G.P)}
   for(const c of chips)if(c.l>0&&run){c.l-=sd;c.v[1]-=14*sd;c.m.position.x+=c.v[0]*sd;c.m.position.y=Math.max(.08,c.m.position.y+c.v[1]*sd);c.m.position.z+=c.v[2]*sd;if(c.l<=0)c.m.visible=false}
   for(const r of rings)if(r.l>0){r.l-=G.round>0?sd:dt;const k=1-r.l/.35;r.m.scale.setScalar(r.r*k+.1);r.m.material.opacity=1-k;if(r.l<=0)r.m.visible=false}
   remember(sd);replayOn();
-  if(draw){furPace(rd);arenaFx(G.mode==='pause'?0:sd);camera(G.mode==='pause'?0:dt);overlay(G.mode==='pause'?0:dt);ren.render(scene,cam)}}
+  if(draw){arenaFx(G.mode==='pause'?0:sd);camera(G.mode==='pause'?0:dt);furPace(rd);overlay(G.mode==='pause'?0:dt);ren.render(scene,cam)}}
 let lt=0;const loop=t=>{requestAnimationFrame(loop);const d=(t-lt)/1000;lt=t;if(!window.__manual)frame(d)};requestAnimationFrame(loop);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});
 window.__game={setArena,G,T,act,step,frame,press,spawn,pad,BIND,ST};

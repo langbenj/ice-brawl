@@ -1,5 +1,5 @@
 /* ---------- the opening film, played live by the game engine ----------
-   One entry in SHOTS per storyboard panel (docs/intro/storyboard-nub.png). The sets are in intro-sets.js. Nub and the hockey player are
+   One entry in SHOTS per storyboard panel (docs/intro/storyboard-nub.png). The sets are in intro-sets.js. The hockey player and the side characters are
    base64 models in assets/, made like the kitten, with the same joint names, and load only when the film is first played.
    The kitten is the player's own model, lent to the film without her claws (she has not made them yet) and handed back at the end */
 const ACTORS={};
@@ -7,20 +7,16 @@ const FILM={on:false,scene:null,cam:new THREE.PerspectiveCamera(36,1.5,.1,900),s
 const actorOf=(root,k)=>{const a={g:new THREE.Group(),m:new THREE.Group(),B:{},at:{},rest:{},k,pts:[],t:rnd(0,9),low:0};a.m.add(root);a.g.add(a.m);a.m.scale.setScalar(k);
   root.traverse(o=>{if(o.isBone)a.B[o.name]=o;if(o.isMesh){o.castShadow=true;o.frustumCulled=false}if(o.isSkinnedMesh&&!a.body)a.body=o});
   a.body.skeleton.bones.forEach((b,i)=>{a.rest[b.name]=new THREE.Vector3().setFromMatrixPosition(new THREE.Matrix4().copy(a.body.skeleton.boneInverses[i]).invert());a.at[b.name]=[0,0,0]});return a};
-/* real hairs for the two stars (hair.js) in place of the game's fur. Phones get fewer */
+/* real hairs for the kitten (hair.js) in place of the game's fur. Phones get fewer */
 const SMALL=matchMedia('(pointer:coarse)').matches,COAT=SMALL?{count:26000,segments:3,width:.0085}:{count:130000};
 const bump=(a,b,x)=>{x=clamp((x-a)/(b-a),0,1);return x*x*(3-2*x)};
 /* where the coat is long: cheeks, chest, back of the head and a small tuft on the crown; the face and ears stay short */
 const headCoat=(x,y,z,cheek,crown)=>{x=Math.abs(x);const face=bump(.2,.4,z)*(1-bump(.26,.42,x)),chin=bump(.28,.4,z)*(1-bump(.26,.36,y)),ear=bump(.70,.8,y)*bump(.14,.22,x);return(1+(crown>.4?-.58:-.72)*chin+cheek*bump(.2,.36,x)*(1-bump(.4,.62,y))+crown*(1-bump(.05,.2,x))*bump(.72,.84,y)+.3*(1-bump(-.1,.25,z)))*(1-.32*face)*(1-.6*ear)};
-const catCoat=(x,y,z)=>y>.12?headCoat(x,y,z,.8,.55):1.05,nubCoat=(x,y,z)=>y>.12?headCoat(x,y,z,.45,.25)*(1-.8*bump(.3,.42,z)*(1-bump(.16,.26,Math.abs(x)))*(1-bump(.46,.56,y))):1.1; // his smile stays clear
-async function loadActor(name,k,fur){
+const catCoat=(x,y,z)=>y>.12?headCoat(x,y,z,.8,.55):1.05;
+async function loadActor(name,k){
   $('filmC').textContent='Loading… '+Math.round(Object.keys(ACTORS).length*10)+'%'; // ten models in all
   await addJs('assets/'+name+'.js');const A=ACTORS[name],bytes=Uint8Array.from(atob(A.glb),c=>c.charCodeAt(0));A.glb='';
-  const bitmap=window.createImageBitmap;window.createImageBitmap=undefined;
-  let gl;try{gl=await new Promise((ok,no)=>new THREE.GLTFLoader().parse(bytes.buffer,'',ok,no))}finally{window.createImageBitmap=bitmap}
-  const a=actorOf(gl.scene,k);a.src=gl.scene;a.body.material.metalness=.25;a.body.material.map.encoding=THREE.LinearEncoding;a.feet=A.feet;plant(a);
-  if(fur){a.body.material.color.setScalar(.92);a.hair=growHair(a.body,await catTex(A.mask),{...COAT,length:fur,shape:nubCoat})}
-  return a}
+  const gl=await readGlb(bytes),a=actorOf(gl.scene,k);a.src=gl.scene;a.body.material.metalness=.25;a.body.material.map.encoding=THREE.LinearEncoding;a.feet=A.feet;plant(a);return a}
 /* points under the blades, used to stand the actor on the ice */
 function plant(a){a.pts=a.feet.map(([n,x,y,z])=>[a.B[n],new THREE.Vector3(x,y,z).sub(a.rest[n])])}
 /* another copy of an actor: shares the mesh and textures, has its own joints */
@@ -95,9 +91,9 @@ const SHOTS=[
 
 async function filmLoad(F){if(F.ready)return;await catReady;if(!window.introSets&&typeof introSets==='undefined')throw Error('no sets');
   F.scene=new THREE.Scene();F.sets=introSets(F.scene,ren);
-  F.nub=await loadActor('nub',CATK,1.15);F.nub.brows=growBrows(F.nub,{c:0x8d5a30});const bear=await loadActor('hockey',1.62);F.team=[bear];while(F.team.length<6)F.team.push(twin(bear));
+  await filmNub(F);const bear=await loadActor('hockey',1.62);F.team=[bear];while(F.team.length<6)F.team.push(twin(bear));
   for(const b of F.team){b.stick=stickMesh();F.scene.add(b.stick)}
-  for(const a of[F.nub,...F.team])F.scene.add(a.g);await loadCast(F);F.look=filmLook(F);for(const n of['home','desk','alley','cave','shack'])F.places.build(n);F.ready=true}
+  for(const a of F.team)F.scene.add(a.g);await loadCast(F);F.look=filmLook(F);for(const n of['home','desk','alley','cave','shack'])F.places.build(n);F.ready=true}
 /* her model's hem is ragged even when new, so before the fight she wears two whole layers of tulle over it. They follow the skirt's own joints */
 function tulle(a){const g=a.body.geometry,at=g.attributes,N=36,cz=.06,far=new Float32Array(N).fill(.3),top=-.15,R=new THREE.Group();
   for(let i=0;i<at.position.count;i++){const y=at.position.getY(i);if(at._cloth.getX(i)<.5||y>-.27)continue;const x=at.position.getX(i),z=at.position.getZ(i)-cz,q=((Math.round(Math.atan2(x,z)/(Math.PI*2)*N)%N)+N)%N;far[q]=Math.max(far[q],Math.hypot(x,z))}
@@ -115,17 +111,22 @@ function filmCat(F,on){if(!CAT)return;if(on){if(!F.cat){const r=CAT.g.children[0
     const a=F.cat;a.m.add(a.root);F.scene.add(a.g);if(CAT.dmg)CAT.dmg.reset();CAT.fur.shell.visible=false;a.tone=CAT.body.material.color.r;CAT.body.material.color.setScalar(1);a.hair.uniforms.map.value=CAT.body.material.map}
   else{CAT.fur.shell.visible=true;CAT.body.material.color.setScalar(F.cat.tone);F.cat.home.add(F.cat.root);wearCat(G.P)}
   F.cat.tulle.visible=F.cat.hair.mesh.visible=on;const c=CAT.claws;if(c)(Array.isArray(c)?c:[c]).forEach(m=>{m.visible=!on});CAT.fur.uniforms.glove.value=on?0:1}
+/* Nub is lent in the same way, from the skater in the menu (MODELS.nub): whole and without claws. He keeps the game's short pile: long single hairs look wiry on a plush toy */
+async function filmNub(F){if(F.nub)return;if(!catM.nub)await(catM.nub=loadCat('nub').catch(e=>{delete catM.nub;throw e}));const c=await catM.nub,r=c.g.children[0],a=actorOf(r,CATK);a.home=c;a.root=r;a.fur=c.fur;a.feet=MODELS.nub.pts.slice(0,4).map(([n,...p])=>[n,...p]);plant(a);
+  c.fur.uniforms.furLength.value=CATS.nub[1]*HAIR;c.fur.uniforms.shag.value=CATS.nub[3];a.brows=growBrows(a,{x:.2,y:.56,z:.415,c:0x9a6434,w:.066});c.g.add(r);F.nub=a}
+function lendNub(F,on){const a=F.nub;if(!a)return;const c=a.home,M=MODELS.nub,u=c.fur.uniforms;(on?a.m:c.g).add(a.root);a.brows.set(false);if(on){F.scene.add(a.g);if(c.dmg)c.dmg.reset();c.fur.layers=c.cap;c.fur.bend.set(0,-.06,0)}
+  for(const q of[c.body,c.fur.shell]){q.material.color.setScalar(on?.86:M.tone*(q===c.body?1:M.pale));q.material.emissive.setScalar(0)}c.claws.forEach(q=>{q.visible=!on});u.glove.value=on?0:1;u.glow.value=on?.25:.5}
 /* her claws, from the shot where she forges them, and the damage of the fight on her dress and coat */
 FILM.claws=on=>{[].concat(CAT.claws||[]).forEach(m=>{m.visible=on});CAT.fur.uniforms.glove.value=on?1:0;const u=FILM.cat.hair.uniforms;u.glove.value=on?1:0;u.gloveAt.value.copy(CAT.fur.uniforms.gloveAt.value)};
 /* the colour of the light on the two coats alone: night sets are so blue that orange would turn grey */
-FILM.warm=(...c)=>{for(const a of[FILM.cat,FILM.nub])a.hair.uniforms.tint.value.setRGB(...c)};
+FILM.warm=(...c)=>{FILM.cat.hair.uniforms.tint.value.setRGB(...c);FILM.nub.fur.shell.material.color.setRGB(...c).multiplyScalar(.68)}; // he is much paler than she is
 FILM.hurtNow=()=>{const F=FILM,D=CAT.dmg;if(!D)return;const u=F.cat.hair.uniforms;u.dmgMap.value=D.uniforms.dmgMap.value;u.dmgWho.value=D.uniforms.dmgWho.value;if(!F.hurt){if(D.top())D.reset()}else if(F.hurt!==F.hurtWas)for(let i=0;i<60;i++)D.update(F.hurt,.033);F.hurtWas=F.hurt;u.dmgSide.value.copy(D.uniforms.dmgSide.value)};
 /* the film was made with the first kitten, so Zoey steps aside while it plays (F.was) */
 async function playFilm(){const F=FILM;if(F.on||F.busy)return;F.busy=true;audio();document.body.classList.add('film');$('filmC').textContent='Loading…';
-  F.was=null;try{await catReady;if(CAT&&modelOf(catK)!=='kitten'){F.was=catK;await catSkin('persian')}await filmLoad(F);filmCat(F,true)}catch(e){if(F.was)catSkin(F.was);console.warn('The intro could not be played.',e.message);document.body.classList.remove('film');F.busy=false;return false}
+  F.was=null;try{await catReady;if(CAT&&modelOf(catK)!=='kitten'){F.was=catK;await catSkin('persian')}await filmLoad(F);filmCat(F,true);lendNub(F,true)}catch(e){lendNub(F,false);if(F.was)catSkin(F.was);console.warn('The intro could not be played.',e.message);document.body.classList.remove('film');F.busy=false;return false}
   F.all=[F.cat,F.nub,...F.team,...F.cast2];F.busy=false;F.on=true;F.clock=0;cutTo(F,0);return true}
 function cutTo(F,i){F.i=i;F.t=0;const S=SHOTS[i];F.sets.stadium.visible=i===0;F.sets.arena.visible=i>0;F.air=false;F.slow=1;F.hurt=null;F.blink=0;F.creak=false;F.cat.tulle.visible=true;F.claws(false);F.cat.brows.set(false);F.nub.brows.set(false);for(const o of[...F.stars,...F.hats,F.cam1,F.cam2,F.crane,F.desk,F.wall,F.watchProp,F.board,...F.fans.map(a=>a.sign).filter(Boolean)])o.visible=false;for(const a of F.cast2)if(a.headset)a.headset.visible=false;if(F.props.bits.parent!==F.scene)F.scene.add(F.props.bits);F.props.bits.clear();F.props.bits.tone(.94);F.props.roses.clear();F.sets.goals[0].visible=true;F.places.show(null);F.hang();F.beams();F.mist();F.tipHeat=0;F.sets.gate(0);F.warm(1.32,1.32,1.32);F.cast.owl.g.scale.setScalar(1);S.set(F);F.hurtNow();$('filmC').textContent=S.cap;F.first=true}
-function endFilm(){const F=FILM;if(!F.on)return;F.on=false;F.hurt=null;F.hurtNow();F.cat.brows.set(false);if(F.hots)for(const o of F.hots)o.visible=false;filmCat(F,false);if(F.was)catSkin(F.was);document.body.classList.remove('film');$('filmB').style.opacity=0;ui()}
+function endFilm(){const F=FILM;if(!F.on)return;F.on=false;F.hurt=null;F.hurtNow();F.cat.brows.set(false);if(F.hots)for(const o of F.hots)o.visible=false;filmCat(F,false);lendNub(F,false);if(F.was)catSkin(F.was);document.body.classList.remove('film');$('filmB').style.opacity=0;ui()}
 function filmFrame(d,draw=true){const F=FILM,dt=Math.min(d,.05);F.t+=dt;F.clock+=dt;let S=SHOTS[F.i];if(F.t>=S.len){if(F.i===SHOTS.length-1)return endFilm();cutTo(F,F.i+1);S=SHOTS[F.i]}
   S.run(F,clamp(F.t/S.len,0,1),F.t,dt,F.first);F.first=false;F.hurtNow();F.sets.update(dt,F.clock);F.props.update(dt*F.slow,F.clock);if(S.away)F.places.update(dt,F.clock);
   /* fade up from black at the start, down at the end */

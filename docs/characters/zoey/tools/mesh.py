@@ -12,6 +12,7 @@ def acc(i,c):a=j['accessors'][i];v=j['bufferViews'][a['bufferView']];return np.f
 at=j['meshes'][0]['primitives'][0];P,N,U,I=acc(at['attributes']['POSITION'],3),acc(at['attributes']['NORMAL'],3),acc(at['attributes']['TEXCOORD_0'],2),acc(at['indices'],1).reshape(-1,3)
 def img(i):v=j['bufferViews'][j['images'][i]['bufferView']];return np.asarray(Image.open(io.BytesIO(b[v.get('byteOffset',0):][:v['byteLength']])).convert('RGB')).astype(float)
 nrm,col=img(0),img(1);S=col.shape[0]
+if os.path.exists('relief.png'):nrm=np.asarray(Image.open('relief.png').convert('RGB').resize((S,S))).astype(float)   # the wolf's, from look.py: the carved hair is already taken out
 u,inv=np.unique(np.round(P,5),axis=0,return_inverse=True);F=inv.ravel()[I];F=F[(F[:,0]!=F[:,1])&(F[:,1]!=F[:,2])&(F[:,0]!=F[:,2])]
 u.astype('<f4').tofile('P.bin');F.astype('<u4').tofile('I.bin');subprocess.run(['node',here+'/remesh.cjs',lib,wat,'.',tris],check=True)
 P2,U2,I2=np.fromfile('P2.bin','<f4').reshape(-1,3),np.fromfile('U2.bin','<f4').reshape(-1,2),np.fromfile('I2.bin','<u4').reshape(-1,3)
@@ -41,7 +42,7 @@ C=np.zeros((S2,S2,3),'f4');C[th]=col[sh][ix];G=np.zeros((S2,S2,3),'f4');G[th]=W[
 n_=tn[th];t_=unit(tt[th]-n_*(tt[th]*n_).sum(-1,keepdims=True));hand=np.sign((np.cross(n_,t_)*tb[th]).sum(-1,keepdims=True));b_=np.cross(n_,t_)*hand
 loc=np.stack([(G[th]*t_).sum(-1),(G[th]*b_).sum(-1),np.maximum((G[th]*n_).sum(-1),.15)],-1);R=np.zeros((S2,S2,3),'f4');R[...,2]=1;R[th]=unit(loc)
 extra={}
-for k in('look','fuzz'):   # finished colours and fibres in Meshy's layout, if there are any (the crochet model)
+for k in('look','fuzz','gloss'):   # finished colours and fibres in Meshy's layout, if there are any (the crochet model)
     if os.path.exists(k+'.png'):
         im=np.asarray(Image.open(k+'.png').convert('RGB').resize((S,S),Image.LANCZOS));v=np.zeros((S2,S2,3),'u1');v[th]=im[sh][ix];extra[k]=v
 np.savez('mesh.npz',**extra,P=P2,U=U2,I=I2,N=N2,pos=tp,nor=tn,hit=th,col=C.astype('u1'),rel=((R*.5+.5)*255).round().astype('u1'))

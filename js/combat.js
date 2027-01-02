@@ -12,7 +12,7 @@ function hurt(v,dmg,dx,dz,kb,o={}){
     dmg*=.25;kb*=.3;o.down=false;o.light=true}
   if(o.src){if(!isP||o.kind!=='item')dmg*=o.src.K.dmg||1;kb*=o.src.K.kb||1}
   const stg=v.K.stagger||1;kb*=stg;dmg=Math.round(dmg*(v===G.P?1:T.hit));if(isP&&T.god)dmg=0;
-  if(v.cat&&dmg>0)hitSide(v,dx,dz,dmg/v.K.hp);
+  if(dmg>0)hitSide(v,dx,dz,dmg/v.K.hp);
   v.hp-=dmg;v.flash=.12;kb/=v.K.mass;v.vx=v.vx*.3+dx*kb;v.vz=v.vz*.3+dz*kb;v.lastBy=o.src;v.lastKind=o.kind;v.shoved=1.2;
   if(v.item&&!o.light)letGo(v);if(o.src&&o.src!==v&&dmg>0){tally(v,dmg);if(isP&&o.kind!=='super')please(6)}
   pop(v.x,2.3*v.K.s,v.z,dmg);burst(v.x,1,v.z,(6+dmg*.3)*(v.cat?.5:1)|0,4+kb*.25);
