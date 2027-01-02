@@ -1,17 +1,20 @@
 """Checks the kitten that the player wears: it loads, every state gives a sound pose with the blades on the ice, flames follow
-the feet, all skins load, and the blocky skater still works when the model is missing. `ERR` or `BAD` means something broke."""
+the feet, all skins load, and the blocky skater still works when the model is missing. `ERR` or `BAD` means something broke.
+usage: kitten.py [a cat from CATS]; Zoey by default. `kitten.py persian` checks the first kitten's model. The two can run at the same time."""
+import sys
 from playwright.sync_api import sync_playwright
 from pathlib import Path
 ROOT=Path(__file__).resolve().parent.parent
 with sync_playwright() as p:
     b=p.chromium.launch(args=['--use-gl=swiftshader','--enable-webgl','--ignore-gpu-blocklist'])
     def page(block=False):
-        g=b.new_page(viewport={'width':320,'height':240});g.on('pageerror',lambda e:print('ERR',e));g.on('console',lambda m:print('ERR',m.text[:400]) if m.type=='error' and 'ERR_FAILED' not in m.text else None);g.add_init_script('window.__manual=true');g.route('**/fonts.g*/**',lambda r:r.abort())
+        g=b.new_page(viewport={'width':320,'height':240});g.on('pageerror',lambda e:print('ERR',e));g.on('console',lambda m:print('ERR',m.text[:400]) if m.type=='error' and 'ERR_FAILED' not in m.text else None);g.add_init_script('window.__manual=true;try{localStorage.setItem("icebrawl-cat","'+(sys.argv+['zoey'])[1]+'")}catch(e){}');g.route('**/fonts.g*/**',lambda r:r.abort())
         if block:g.route('**/assets/**',lambda r:r.abort())
         g.goto((ROOT/'index.html').as_uri());return g,g.evaluate('catReady')
-    g,ok=page();print('kitten loaded' if ok else 'BAD kitten did not load')
-    print('states',g.evaluate("""()=>{const X=__game,G=X.G,bad=[],seen=new Set(),v=new THREE.Vector3();X.T.god=true;document.getElementById('prB').click();let sink=0,float=0,n=0;
+    g,ok=page();print('kitten loaded: '+g.evaluate('catK') if ok else 'BAD kitten did not load')
+    print('states',g.evaluate("""()=>{const X=__game,G=X.G,bad=[],seen=new Set(),v=new THREE.Vector3();X.T.god=true;document.getElementById('prB').click();let sink=0,float=0,n=0;const claw={},nose=new THREE.Vector3();
      const f=k=>{for(let i=0;i<k;i++){G.stop=G.slow=0;X.frame(1/60,false);const P=G.P;seen.add(P.st+(P.st==='super'?P.sn:P.st==='counter'?P.ck:''));CAT.g.updateMatrixWorld(true);let low=9;for(const[bo,q]of CAT.pts)low=Math.min(low,v.copy(q).applyMatrix4(bo.matrixWorld).y);
+       {const k=P.st+(P.st==='super'?P.sn:P.st==='counter'?P.ck:''),o=claw[k]=claw[k]||[9,9];nose.copy(CAT.pts[8][1]).applyMatrix4(CAT.B.Head.matrixWorld);for(const[bo,q]of CAT.tips){v.copy(q).applyMatrix4(bo.matrixWorld);o[0]=Math.min(o[0],v.y);o[1]=Math.min(o[1],v.distanceTo(nose))}}
        if(!isFinite(low)||CAT.g.parent!==P.b)bad.push('BAD '+P.st);n++;sink=Math.min(sink,low-P.y);if(P.st==='free'&&P.y<=0)float=Math.max(float,low)}};f(220);
      const go=(s,v=3)=>{const P=G.P;if(s){G.foes=G.foes.filter(e=>!e.dead);G.foes.forEach((e,i)=>{setS(e,'free',0);Object.assign(e,{x:9,z:6-i,vx:0,vz:0,hp:e.K.hp})})}clearItems();setS(P,'free',0);Object.assign(P,{x:0,z:0,y:0,vx:v,vz:0,vy:0,cd:0,inv:0,spin:0});return P};
      for(const m of['check','camel','spin','axel','sweep','grab']){go(1,8);if(!G.foes[0])spawn(['grunt']);if(m==='grab')Object.assign(G.foes[0],{x:1.6,z:0,inv:0});X.act(G.P,m,Math.PI/2);f(110)}
@@ -20,14 +23,16 @@ with sync_playwright() as p:
      go(1);G.P.stars=3;X.act(G.P,'super',Math.PI/2);f(420);
      const P=go(1);ignite(P);let gap=0;for(let i=0;i<60;i++){P.vx=6;f(1);scene.updateMatrixWorld(true);for(const[L,n]of[[P.LR,'LeftFoot'],[P.LL,'RightFoot']]){const a=v.setFromMatrixPosition(L.matrixWorld).clone();a.y-=.79*P.K.s;gap=Math.max(gap,a.distanceTo(new THREE.Vector3().setFromMatrixPosition(CAT.B[n].matrixWorld)))}}
      if(sink<-.03)bad.push('BAD sinks '+sink);if(float>.12)bad.push('BAD floats '+float);if(gap>.7)bad.push('BAD flames off the feet '+gap);
-     return {frames:n,states:[...seen].join(' '),sink:+sink.toFixed(3),float:+float.toFixed(3),flameGap:+gap.toFixed(2),bad}}"""))
+     const cut=Object.entries(claw).filter(([k,o])=>o[0]<-.03||o[1]<.2).map(([k,o])=>k+' '+o.map(x=>x.toFixed(2)));if(cut.length)bad.push('BAD claws in the ice or the face: '+cut.join(', '));
+     return {claws:'lowest '+Math.min(...Object.values(claw).map(o=>o[0])).toFixed(2)+', nearest the nose '+Math.min(...Object.values(claw).map(o=>o[1])).toFixed(2),frames:n,states:[...seen].join(' '),sink:+sink.toFixed(3),float:+float.toFixed(3),flameGap:+gap.toFixed(2),bad}}"""))
     print('backwards',g.evaluate("""()=>{const X=__game,G=X.G,P=G.P,k=CAT.back,bad=[];X.T.god=true;const key=d=>dispatchEvent(new KeyboardEvent(d?'keydown':'keyup',{code:'KeyD'}));
-     const f=(n,near)=>{for(let i=0;i<n;i++){G.stop=G.slow=0;clearItems();G.foes.forEach((e,j)=>{setS(e,'free',0);Object.assign(e,near?{x:P.x+2,z:P.z}:{x:-9,z:7-j,atkT:99})});P.fire=0;P.inv=0;if(Math.abs(P.x)>5){P.x=0}P.z=-3;X.frame(1/60,false);if(!near)G.foes.forEach(e=>{e.x=-9})}};
+     const f=(n,near)=>{for(let i=0;i<n;i++){G.stop=G.slow=0;clearItems();G.foes.forEach((e,j)=>{setS(e,'free',0);Object.assign(e,near?{x:P.x+1.4,z:P.z}:{x:-9,z:7-j,atkT:99})});P.fire=0;P.inv=0;if(Math.abs(P.x)>5){P.x=0}P.z=-3;X.frame(1/60,false);if(!near)G.foes.forEach(e=>{e.x=-9})}};
      setS(P,'free',0);P.item=null;P.brace=0;key(1);let times=0,was=false,on=0,N=3000,max=0;for(let i=0;i<N;i++){f(1);if(k.on&&!was)times++;was=k.on;on+=k.on;max=Math.max(max,Math.abs(CAT.g.rotation.y))}
      if(times<2)bad.push('BAD never skates backwards');if(Math.abs(max-Math.PI)>.1&&max<Math.PI)bad.push('BAD half turn '+max);if(on/N>.6)bad.push('BAD too often');
      const go=()=>{setS(P,'free',0);for(let i=0;i<900&&!(k.on&&Math.abs(k.a)>3);i++)f(1);if(!k.on)bad.push('BAD did not turn')};
      go();const aim=P.f;X.act(P,'check',P.f);f(14);if(k.on||Math.abs(angD(0,CAT.g.rotation.y))>.15)bad.push('BAD attacks backwards');if(Math.abs(angD(aim,P.f))>.5)bad.push('BAD aim changed');f(90);
-     go();f(1,true);f(14,true);if(k.on)bad.push('BAD stays backwards near a fight');key(0);f(60);if(k.on)bad.push('BAD backwards while standing');return{times,share:+(on/N).toFixed(2),bad}}"""))
+     go();k.t=9;key(0);dispatchEvent(new KeyboardEvent('keydown',{code:'KeyA'}));P.x=0;f(50);dispatchEvent(new KeyboardEvent('keyup',{code:'KeyA'}));key(1);if(!k.on)bad.push('BAD a change of direction turns it back');
+     f(60);go();f(1,true);f(14,true);if(k.on)bad.push('BAD stays backwards near a fight');key(0);f(60);if(k.on)bad.push('BAD backwards while standing');return{times,share:+(on/N).toFixed(2),bad}}"""))
     print('damage',g.evaluate("""()=>{const X=__game,G=X.G,P=G.P,bad=[],D=CAT.dmg,out=()=>D.tufts.filter(t=>t.o.visible).length,f=k=>{for(let i=0;i<k;i++){G.stop=G.slow=0;X.frame(1/60,false)}};if(!D)return'BAD no damage map';
      const calm=()=>{G.foes.forEach((e,i)=>{setS(e,'free',0);Object.assign(e,{x:9,z:6-i,atkT:99})});setS(P,'free',0);Object.assign(P,{x:0,z:0,y:0,inv:0,vx:0,vz:0,fire:0})};
      P.hp=P.K.hp;calm();f(150);const row=[out()];if(row[0]||D.top()>.01)bad.push('BAD torn at full health');

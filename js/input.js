@@ -43,6 +43,7 @@ function pollPad(){let list=[];try{list=navigator.getGamepads?[...navigator.getG
   if(B.some(Boolean)||hyp(lx,ly)>.3||rl>.5)setDev('pad');
   pad.lx=lx;pad.ly=ly;const on=k=>BIND[k].some(i=>B[i]),tap=k=>BIND[k].some(hit);pad.rt=on('hustle');pad.brace=on('brace');
   if(binding){const n=B.findIndex((v,i)=>v&&i<16&&!pad.b[i]);pad.b=B;if(n===9)closeBind();else if(n>=0)gotBind(n);return}
+  if(typeof FILM!=='undefined'&&(FILM.on||FILM.busy)){const go=hit(0)||hit(1)||hit(9);pad.b=B;if(go)endFilm();return}
   if(G.mode==='play'){
     if(rl<.35)pad.armed=true;
     if(rl>.62&&pad.armed){pad.armed=false; // right stick flick

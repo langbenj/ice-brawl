@@ -10,7 +10,7 @@ function growFur(mesh,mask,{layers=28,density=215,thick=1,ref=.058}={}){
   const s=new THREE.InstancedBufferGeometry();for(const k in g.attributes)s.setAttribute(k,g.attributes[k]);s.setIndex(keep);
   s.setAttribute('layer',new THREE.InstancedBufferAttribute(Float32Array.from({length:layers},(_,i)=>(i+1)/layers),1));s.instanceCount=layers;
   mask.flipY=false;
-  const u={furMask:{value:mask},density:{value:density},thick:{value:thick},furLength:{value:1},bend:{value:new THREE.Vector3()},time:{value:0},glow:{value:.5},span:{value:1},shag:{value:1}};
+  const u={furMask:{value:mask},density:{value:density},thick:{value:thick},furLength:{value:1},bend:{value:new THREE.Vector3()},time:{value:0},glow:{value:.5},span:{value:1},shag:{value:1},glove:{value:0},gloveAt:{value:new THREE.Vector3()},gloveTurn:{value:new THREE.Matrix3()},gloveMid:{value:new THREE.Vector2()},yarn:{value:0}};
   const m=new THREE.MeshStandardMaterial({map:mesh.material.map,roughness:1,metalness:0,side:THREE.FrontSide,skinning:!!mesh.isSkinnedMesh});m.alphaToCoverage=true;
   m.onBeforeCompile=p=>{Object.assign(p.uniforms,u);
     p.vertexShader=p.vertexShader.replace('#include <common>',`#include <common>
@@ -29,10 +29,14 @@ lean-=normal*min(0.,dot(lean,normal)); // never push hair into the skin
 vec3 grow=normal*h+lean*h*h;
 vec3 transformed=position+normalize(grow+1e-5)*h*len;`);
     p.fragmentShader=p.fragmentShader.replace('#include <common>',`#include <common>
-uniform sampler2D furMask;uniform float density,thick,glow;varying vec3 vRoot,vRootN,vComb;varying float vLayer,vShag;float vStrand;
+uniform sampler2D furMask;uniform float density,thick,glow,glove,yarn;uniform vec3 gloveAt;uniform mat3 gloveTurn;uniform vec2 gloveMid;varying vec3 vRoot,vRootN,vComb;varying float vLayer,vShag;float vStrand;
 ${NOISE}`)
     .replace('#include <map_fragment>',`#include <map_fragment>
 float room=texture2D(furMask,vUv).r;if(room<.05)discard;
+// yarn has no coat: only a few loose fibres, which vanish once they are smaller than a pixel
+if(yarn>.5&&length(fwidth(vRoot))*density>1.3)discard;
+// no hair under the steel gloves (claws.js), measured along, above and across the paw
+if(glove>.5){vec3 hp=(vec3(abs(vRoot.x),vRoot.yz)-gloveAt)*gloveTurn;if(length(hp.xy-gloveMid)<.2&&hp.z>-.05&&(hp.z<.02||hp.z<.05&&hp.y>.03))discard;}
 // far away a strand is smaller than a pixel: blend to a smooth coat instead of sparkling
 float far=.8*smoothstep(.9,2.8,length(fwidth(vRoot))*density);
 vec3 N0=normalize(vRootN),q=vRoot*density;
@@ -45,9 +49,10 @@ vec3 cb=normalize(vComb+1e-4),hc=vRoot-vec3(0.,.5,.05),sq=vRoot-cb*dot(cb,hc)*.7
 float lk=.55*ns(sq*27.+5.)+.45*ns(sq*58.+9.),locks=mix(.42,1.2,smoothstep(.2,.78,lk));
 float top=(.55+.45*rnd.x)*mix(.72+.56*ns(vRoot*17.+5.),locks,vShag)*smoothstep(.02,.25,room);top=min(top,1.);
 float t=vLayer/top,rad=mix(.62*thick*(1.-.8*t*t),1.,far*step(t,.8)),dist=length(d),aa=max(fwidth(dist),.06);
-float a=(1.-smoothstep(rad-aa,rad+aa,dist))*step(t,1.);if(a<.15)discard;
+if(yarn>.5){if(h3(c).z>.4)discard;rad=.2;}
+float a=(1.-smoothstep(rad-aa,rad+aa,dist))*step(t,1.)*(1.-.55*yarn);if(a<.15)discard;
 vStrand=t;diffuseColor.a=a;
-diffuseColor.rgb*=mix(1.,mix(.58,1.2,smoothstep(0.,mix(.9,.5,far),vLayer)),smoothstep(.05,.4,room))*(.86+.28*rnd.y)*(.9+.2*ns(vRoot*26.));`)
+if(yarn>.5)diffuseColor.rgb*=1.15;else diffuseColor.rgb*=mix(1.,mix(.58,1.2,smoothstep(0.,mix(.9,.5,far),vLayer)),smoothstep(.05,.4,room))*(.86+.28*rnd.y)*(.9+.2*ns(vRoot*26.));`)
     // light wraps softly around fur, and the edges catch the light
     .replace('#include <dithering_fragment>',`float rim=pow(1.-clamp(abs(dot(normalize(vNormal),normalize(vViewPosition))),0.,1.),2.5);
 gl_FragColor.rgb+=diffuseColor.rgb*rim*glow*vLayer*vLayer*.6;
