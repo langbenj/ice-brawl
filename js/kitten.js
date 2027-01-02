@@ -3,14 +3,14 @@
    this file poses its own joints to match the move. Model and skins are base64 scripts in assets/, so index.html works from disk too.
    Until they have loaded, or if they never do, the player keeps the blocky skater */
 const KITTEN={glb:'',mask:'',skins:{}};
-/* name, fur length, strand thickness */
-const CATS={original:['Original',1,1],siamese:['Siamese',.62,.95],'maine-coon':['Maine Coon',1.35,.9],bengal:['Bengal',.5,.95],'british-shorthair':['British Shorthair',.8,1.12],persian:['Persian',1.55,.88]};
-let CAT=null,catK='original';try{const k=localStorage.getItem('icebrawl-cat');if(CATS[k])catK=k}catch(e){}
+/* name, fur length, strand thickness, shagginess (how much the length varies) */
+const CATS={persian:['Orange',1.55,.88,1],tortie:['Tortoiseshell Persian',1.55,.88,1],calico:['Calico',1.1,1,1],original:['Original',1.25,1,1],siamese:['Siamese',.62,.95,.5],'maine-coon':['Maine Coon',1.35,.9,1],bengal:['Bengal',.5,.95,.5],'british-shorthair':['British Shorthair',.8,1.12,.6]};
+let CAT=null,catK='persian';try{const k=localStorage.getItem('icebrawl-breed');if(CATS[k])catK=k}catch(e){}
 const addJs=src=>new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=()=>no(Error('could not load '+src));document.head.append(s)});
 const catTex=src=>new Promise((ok,no)=>new THREE.TextureLoader().load(src,t=>{t.flipY=false;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=4;ok(t)},undefined,no));
-async function catSkin(k){catK=k;try{localStorage.setItem('icebrawl-cat',k)}catch(e){}if(!CAT)return;
+async function catSkin(k){catK=k;if(!CAT)return;
   if(!CAT.maps[k]){if(!KITTEN.skins[k])await addJs('assets/cat-'+k+'.js');CAT.maps[k]=await catTex(KITTEN.skins[k])}
-  if(catK!==k)return;CAT.body.material.map=CAT.fur.shell.material.map=CAT.maps[k];CAT.fur.uniforms.furLength.value=CATS[k][1];CAT.fur.uniforms.thick.value=CATS[k][2];CAT.tufts.visible=k==='maine-coon'}
+  if(catK!==k)return;CAT.body.material.map=CAT.fur.shell.material.map=CAT.maps[k];CAT.fur.uniforms.furLength.value=CATS[k][1];CAT.fur.uniforms.thick.value=CATS[k][2];CAT.fur.uniforms.shag.value=CATS[k][3];CAT.tufts.visible=k==='maine-coon'}
 const catReady=(async()=>{
   await addJs('assets/kitten.js');const bytes=Uint8Array.from(atob(KITTEN.glb),c=>c.charCodeAt(0));KITTEN.glb='';
   const bitmap=window.createImageBitmap;window.createImageBitmap=undefined; // textures as plain images, which every host allows

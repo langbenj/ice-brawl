@@ -50,7 +50,7 @@ function act(S,k,dir){ // dir: world angle or null
   if(k==='spin'){setS(S,'spin',.62);S.pow=v;snd(2400,.45,.14,1)}
   if(k==='sweep'){setS(S,'sweep',.6);S.pow=v;S.f=a;const p=Math.max(v,5)+2.5;S.vx=sx*p;S.vz=cz*p;snd(1900,.45,.16,1)}
   if(k==='axel'){setS(S,'axel',1.4);S.pow=v;S.lv=axelLevel(S);S.f=a;let p=Math.max(v*.95,4);if(tgt&&isP){const d=hyp(tgt.x-S.x,tgt.z-S.z);p=p+(clamp(d/.72,2,16)-p)*T.assist}S.vx=sx*p;S.vz=cz*p;S.vy=7.6;S.y=.01;snd(420,.2,.14);burst(S.x,.1,S.z,6,3)}
-  if(k==='super'){setS(S,'super',1);S.supering=true;S.mark=null;S.owe=S.stars;S.stars=0;cine(.75,S,4);say(isP?'Showstopper':S.K.name+' showstopper! Block it',1.2);snd(300,1,.25);showNext(S,0)}
+  if(k==='super'){setS(S,'super',1);S.supering=true;S.mark=null;S.owe=S.stars;S.stars=0;cine(isP?.3:.5,S,4);if(isP&&!calm&&T.cine>0){S.f=camYaw;G.slow=Math.max(G.slow,1.25)}say(isP?'Showstopper':S.K.name+' showstopper! Block it',1.2);snd(300,1,.25);showNext(S,0)}
   return true}
 
 function strike(S,r,arc,cb){let n=0;for(const e of(S===G.P?G.foes:[G.P])){if(e.dead||e.y>.9||S.hitS.has(e))continue;const dx=e.x-S.x,dz=e.z-S.z,d=hyp(dx,dz);if(d>r+e.K.r)continue;if(arc<3.1&&d>.9&&Math.abs(angD(S.f,Math.atan2(dx,dz)))>arc)continue;S.hitS.add(e);if(cb(e,dx,dz)!==false)n++}return n}

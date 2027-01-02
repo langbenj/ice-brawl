@@ -54,7 +54,7 @@ const sp=x=>({x,v:0}),ease=(s,to,w,dt)=>{const d=s.x-to,t=(s.v+w*d)*dt,e=Math.ex
 /* the camera is on ice too: a loose spring with momentum, so it slides on for a moment when the player turns, then catches up and settles */
 const slide=(s,to,w,z,dt)=>{const n=Math.ceil(dt/.006)||1,h=dt/n;for(let i=0;i<n;i++){s.v+=(w*w*(to-s.x)-2*z*w*s.v)*h;s.x+=s.v*h}return s.x};
 const soft=(x,m)=>m*Math.tanh(x/m); // a limit you ease up to instead of hitting
-const DEG=Math.PI/180,C={lx:sp(0),lz:sp(0),x:sp(0),z:sp(4),d:sp(21),tilt:sp(52),yaw:sp(0),ev:sp(0),ex:sp(0),ez:sp(4),side:sp(1),up:sp(0),fw:sp(0),fx:sp(0),fz:sp(0),fd:sp(21),fm:sp(.5)};
+const DEG=Math.PI/180,C={lx:sp(0),lz:sp(0),x:sp(0),z:sp(4),d:sp(21),tilt:sp(52),yaw:sp(0),ev:sp(0),ex:sp(0),ez:sp(4),side:sp(1),up:sp(0),fw:sp(0),fx:sp(0),fz:sp(0),fd:sp(21),fm:sp(.5),su:sp(0)};
 function size(){W=innerWidth;H=innerHeight;ren.setPixelRatio(Math.min(devicePixelRatio||1,2));ren.setSize(W,H,false);cam.aspect=W/H;cam.updateProjectionMatrix()}
 addEventListener('resize',size);size();
 function camera(dt){const P=G.P,CA=calm?0:T.cine,wide0=W>H,base=wide0?21:clamp(13/cam.aspect,23,29),v=spd(P);
@@ -70,21 +70,25 @@ function camera(dt){const P=G.P,CA=calm?0:T.cine,wide0=W>H,base=wide0?21:clamp(1
   /* moments: glide in and lean round to one side of whoever it happened to, then drift back */
   EV.t-=dt;const fly=flown&&!show,on=EV.t>0&&EV.who&&!show&&!fly;evK=ease(C.ev,on?EV.p*CA:0,on?4.5:1.9,dt);
   if(on){if(evK<.05){C.ex=sp(EV.who.x);C.ez=sp(EV.who.z);C.side=sp(EV.side)}ease(C.ex,EV.who.x,5,dt);ease(C.ez,EV.who.z,5,dt);ease(C.side,EV.side,2,dt)}
-  let cx=cx0+(C.ex.x-cx0)*.45*Math.min(1,evK),cz=cz0+(C.ez.x-cz0)*.45*Math.min(1,evK);D*=1-.15*evK;
+  let cx=cx0+(C.ex.x-cx0)*.45*Math.min(1,evK),cz=cz0+(C.ez.x-cz0)*.45*Math.min(1,evK);
+  /* a big hit goes in much closer than a small one, but no closer than keeps the player and whoever was hit in view */
+  {const k=Math.min(evK,1.6),gx=C.ex.x-P.x,gz=C.ez.x-P.z;D=Math.max(D*(1-.13*k-.14*k*k),Math.min(D*(1-.15*k),Math.max(Math.abs(gx)/(.6*cam.aspect),Math.abs(gz)/(wide0?.55:.5))))}
   /* a thrown item: drift to the middle of player and item and close in a little, but never so close that either leaves the frame */
   if(fly&&C.fw.x<.03){C.fx=sp(P.x);C.fz=sp(P.z);C.fd=sp(D)}const fk=Math.min(1,ease(C.fw,fly?Math.min(1,CA):0,fly?5:2.2,dt));
   if(fk>.001){const q=flown||{x:C.fx.x,z:C.fz.x},ld=flown&&flown.hold>=.5?.16:0; // aim a little ahead of it, as the spring trails behind
     ease(C.fx,q.x+(q.vx||0)*ld,6.5,dt);ease(C.fz,q.z+(q.vz||0)*ld,6.5,dt);
     const gx=q.x-P.x,gz=q.z-P.z,fit=Math.max(Math.abs(gx)/(.6*cam.aspect),Math.abs(gz)/(wide0?.55:.5));ease(C.fd,clamp(fit,flown&&flown.dog?base*(wide0?1.05:1.25):d*.84,base*(wide0?1.25:1.6)),5,dt);
     const mw=ease(C.fm,flown&&flown.dog?.85:.5,4,dt);cx+=(P.x+(C.fx.x-P.x)*mw-cx)*fk;cz+=(P.z+(C.fz.x-P.z)*mw-cz)*fk;D+=(C.fd.x-D)*fk}
+  /* the showstopper opens on a close-up of the player, then pulls back out for the tricks */
+  const open=CA&&!show&&P.st==='super'&&P.sn===0,sk=clamp(ease(C.su,open?Math.min(1,CA):0,open?8:4.6,dt),0,1);cx+=(P.x-cx)*sk;cz+=(P.z-cz)*sk;D+=((wide0?4.6:6.8)-D)*sk;
   /* stay high enough near the front boards to see over the crowd */
-  const pit=Math.max(C.tilt.x-11*evK,36+Math.max(0,P.z-5)*1.2)*DEG,yw=(C.yaw.x+C.side.x*10*evK)*DEG,sy=Math.sin(yw),cy=Math.cos(yw);camYaw=yw;
+  const pt0=Math.max(C.tilt.x-11*evK,36+Math.max(0,P.z-5)*1.2),pit=(pt0+(24+Math.max(0,P.z-7)*4-pt0)*sk)*DEG,yw=(C.yaw.x+C.side.x*10*evK)*DEG,sy=Math.sin(yw),cy=Math.cos(yw);camYaw=yw;
   /* keep the player in frame, measured along the turned view */
   if(!show){const mx=(.33+.07*fk)*cam.aspect*D,my=(wide0?.32:.22)*D,dx=P.x-cx,dz=P.z-cz,r=dx*cy-dz*sy,f=dx*sy+dz*cy,r1=r-soft(r,mx),f1=f-soft(f,my);cx+=r1*cy+f1*sy;cz+=f1*cy-r1*sy}
   /* shake is a quick smooth wobble, not random jumps */
   G.shake*=Math.exp(-dt*7);const s=G.shake*T.shake*.28,q=G.time*38,jx=Math.sin(q)*s,jy=Math.sin(q*1.27+1)*s;
-  const lo=wide0?0:1.5,R=D*1.012,h=R*Math.cos(pit); // on tall screens, lift the action above the thumbs
-  cam.position.set(cx+sy*h+jx,R*Math.sin(pit)+jy,cz+cy*h+lo);lk.set(cx+jx*.5,.6+ease(C.up,P.st==='super'?P.y*.5:0,5,dt),cz+lo);
+  const lo=(wide0?0:1.5)*(1-sk),R=D*1.012,h=R*Math.cos(pit); // on tall screens, lift the action above the thumbs
+  cam.position.set(cx+sy*h+jx,R*Math.sin(pit)+jy,cz+cy*h+lo);lk.set(cx+jx*.5,.6+.85*sk+ease(C.up,P.st==='super'?P.y*.5:0,5,dt),cz+lo);
   /* wide establishing shot of the pit, then drop to the fight camera; steering skips it */
   const wide=ARk==='pit'&&!calm;if(G.mode==='play')G.intro=Math.max(0,G.intro-dt*(hyp(P.ix,P.iz)>.3?1.6:.5));else if(G.mode==='menu')G.intro=1;
   const k0=wide?clamp(G.intro*1.35,0,1):0,k=k0*k0*(3-2*k0);if(k>0){const f=clamp(1.6/cam.aspect,1,1.9);rp.set(Math.sin(G.time*.12)*3,15.5*f,29*f);cam.position.lerp(rp,k);lk.lerp(rl,k)}ringL.visible=k>.45;cam.lookAt(lk)}

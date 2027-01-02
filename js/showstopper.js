@@ -15,9 +15,9 @@ function showNext(S,n){const q=SHOW[n],live=rivals(S).filter(f=>!f.dead&&f.st!==
   /* fling at someone new each time, a little wildly; with nobody left, head for the middle */
   const pick=live.filter(f=>f!==S.mark),e=(pick.length?pick:live)[Math.random()*(pick.length||live.length)|0];S.mark=e||null;
   const dx=(e?e.x:0)-S.x,dz=(e?e.z:0)-S.z,d=hyp(dx,dz),a=Math.atan2(dx,dz)+(q.vy?rnd(-.12,.12):rnd(-.3,.3)),p=n?q.vy?clamp(d/AIR(q),3,13):clamp(d/.35,8,13):2;
-  S.f=a;S.vx=Math.sin(a)*p;S.vz=Math.cos(a)*p;if(q.vy){S.vy=q.vy;S.y=.01}
+  if(n||S!==G.P)S.f=a;S.vx=Math.sin(a)*p;S.vz=Math.cos(a)*p;if(q.vy){S.vy=q.vy;S.y=.01}
   if(q.say&&S===G.P)say(q.say,.8);EV.side*=-1;burst(S.x,.1,S.z,10,5,n%2?ORANGE:0xffffff);snd(500+n*130,.35,.18);snd(1800,.3,.14,1)}
-function showstopper(S,dt){const q=SHOW[S.sn];S.sT+=dt;S.t=1;S.inv=1;G.cheer=Math.max(G.cheer,1.1);if(q.spin)S.spin+=q.spin*dt;
+function showstopper(S,dt){const q=SHOW[S.sn];S.sT+=dt;S.t=1;S.inv=1;G.cheer=Math.max(G.cheer,1.1);if(q.spin)S.spin+=q.spin*dt*(S.sn?1:Math.min(1.3,(S.sT/.3)**2)); // the whirl winds up, so the close-up gets a look at the face
   const u=q.vy?Math.min(1,S.sT/AIR(q)):0;S.flip=(q.flip||0)*u*2*Math.PI;S.roll=(q.roll||0)*u*2*Math.PI;
   /* the opening whirl drags everyone in, the rest keeps them from drifting off */
   if(q.m!=='bow')for(const e of rivals(S)){if(e.dead||e.st==='enter')continue;const dx=S.x-e.x,dz=S.z-e.z,d=hyp(dx,dz);if(d<9&&d>1.3){const p=(S.sn?9:34)*dt/e.K.mass/d;e.vx+=dx*p;e.vz+=dz*p}}

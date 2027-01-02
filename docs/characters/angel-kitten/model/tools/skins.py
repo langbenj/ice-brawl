@@ -51,7 +51,20 @@ def british():
     c=mix(solid(C(128,133,143)),C(104,109,120),np.clip(.5+1.1*mid,0,1));return mix(c,C(148,153,163),muz*.6)
 def persian():
     c=mix(solid(C(232,146,76)),C(214,120,54),np.clip(.5+1.4*mid,0,1));c=mix(c,C(188,92,38),stripes*.55);return mix(c,C(250,218,176),np.maximum.reduce([muz,brow*.5,chest]))
-SK={'siamese':(siamese,C(58,140,222),C(84,58,52),C(150,104,98)),'maine-coon':(maine,C(146,166,58),C(178,92,78),C(196,128,112)),'bengal':(bengal,C(84,176,104),C(186,92,76),C(206,138,116)),
+wp=np.stack([noise(pos*9,11+i)-.5 for i in range(3)],-1);rough=.10*wp+.05*(mid*1.0)[...,None]+.03*fine[...,None]
+def patch(c,r,soft=.05):return ss(r+soft,r-soft,np.linalg.norm(pos+rough-C(*c),axis=-1))
+# calico: white with big orange and black patches
+def calico():
+    c=mix(solid(C(246,238,224)),C(232,222,206),np.clip(.4+1.2*mid,0,1));og=mix(solid(C(226,140,66)),C(200,108,44),np.clip(.5+1.6*mid,0,1));bk=mix(solid(C(40,34,34)),C(58,46,42),np.clip(.5+1.4*mid,0,1))
+    free=1-muz;orange=np.maximum.reduce([h*free*patch((.30,.72,.10),.27),h*free*patch((-.36,.40,.12),.13),h*patch((-.27,.40,-.20),.20),a*patch((-.42,.0,.05),.13),l*(X>0)*patch((.17,-.50,.1),.13),t*ss(.02,.06,tail_s+.05*warp)])
+    black=np.maximum.reduce([h*free*patch((-.31,.76,.08),.21),h*free*patch((.37,.38,.10),.10),h*patch((.12,.44,-.32),.25),a*patch((.50,-.06,.05),.12),l*(X<0)*patch((-.17,-.62,.1),.11),t*ss(.34,.40,tail_s+.05*warp)])
+    return mix(mix(c,og,orange),bk,black)
+# tortoiseshell: black and orange brindled together all over, one side of the face lighter than the other
+def tortie():
+    bk=mix(solid(C(46,34,30)),C(70,48,38),np.clip(.5+1.5*mid,0,1));og=mix(solid(C(216,124,54)),C(180,88,34),np.clip(.5+1.5*mid,0,1))
+    v=noise(pos*C(7,5.5,7)+1.6*wp,21)+.55*(noise(pos*19,22)-.5)+.35*mid+.25*fine+.10*np.clip(X/.1,-1,1)*(Z>.1)*h
+    c=mix(bk,og,ss(.50,.60,v));c=mix(c,C(238,182,120),ss(.70,.80,v)*.8);blaze=h*(Z>.2)*ss(.05,.02,np.abs(X-.015+.16*wp[...,1]+.03*mid))*ss(.50,.58,Y+.1*wp[...,2])*ss(.80,.70,Y);return mix(c,C(232,160,92),np.maximum(blaze,muz*ss(-.03,.05,X+.16*wp[...,0]+.03*mid)*.7))
+SK={'calico':(calico,C(120,168,84),C(226,128,116),C(236,172,158)),'tortie':(tortie,C(226,142,36),C(96,62,56),C(150,98,88)),'siamese':(siamese,C(58,140,222),C(84,58,52),C(150,104,98)),'maine-coon':(maine,C(146,166,58),C(178,92,78),C(196,128,112)),'bengal':(bengal,C(84,176,104),C(186,92,76),C(206,138,116)),
 'british-shorthair':(british,C(226,132,34),C(88,92,106),C(150,128,138)),'persian':(persian,C(212,120,28),C(206,104,92),C(232,164,142))}
 lumT=T.mean(-1);hp=np.clip(lumT/np.maximum(gaussian_filter(lumT,9),20),.75,1.2);hp=1+(hp-1)*.55
 r_,g_,b_=T[...,0],T[...,1],T[...,2]
@@ -61,7 +74,9 @@ nose=ss(1.15,.9,np.hypot(ax/.050,(Y-.417)/.031))*(Z>.36)*ss(25,45,r_-g_)
 mouth=(ax<.1)*(Y>.30)*(Y<.40)*(Z>.3)*ss(26,46,r_-g_)*(1-nose)
 inner=h*ss(34,54,r_-g_)*(Y>.6)*(ax>.2);pads=a*ss(34,54,r_-g_)*(ax>.4)
 q2=big.shape[0]//S;UP=lambda v:np.asarray(Image.fromarray(v.astype('float32')).resize((S*q2,S*q2),Image.BILINEAR))
+import sys
 for n,(f,ec,nc,ic) in SK.items():
+    if sys.argv[1:] and n not in sys.argv[1:]:continue   # python skins.py [names]
     c=f()*hp[...,None]*(1+.10*fine[...,None]);shade=(lumT/170)[...,None]
     c=mix(c,nc*np.clip(lumT/125,.5,1.35)[...,None],np.maximum(nose,mouth*.85));c=mix(c,ic*np.clip(lumT/155,.6,1.2)[...,None],np.maximum(inner,pads))
     c=mix(c,T,np.clip(np.maximum(eye,lid),0,1));c=mix(c,np.clip(ec*(b_/190)[...,None]*1.12,0,250),iris)
