@@ -13,7 +13,7 @@ function hurt(v,dmg,dx,dz,kb,o={}){
   if(o.src){if(!isP||o.kind!=='item')dmg*=o.src.K.dmg||1;kb*=o.src.K.kb||1}
   const stg=v.K.stagger||1;kb*=stg;dmg=Math.round(dmg*(v===G.P?1:T.hit));if(isP&&T.god)dmg=0;
   if(dmg>0)hitSide(v,dx,dz,dmg/v.K.hp);
-  v.hp-=dmg;v.flash=.12;kb/=v.K.mass;v.vx=v.vx*.3+dx*kb;v.vz=v.vz*.3+dz*kb;v.lastBy=o.src;v.lastKind=o.kind;v.shoved=1.2;
+  v.hp-=dmg;v.flash=.12;jolt(v,dx,dz,dmg);if(dmg>0||T.god)feelHit(v,o.src,o.light?Math.min(dmg,6):dmg||10,o.down,v.hp<=0);kb/=v.K.mass;v.vx=v.vx*.3+dx*kb;v.vz=v.vz*.3+dz*kb;v.lastBy=o.src;v.lastKind=o.kind;v.shoved=1.2;
   if(v.item&&!o.light)letGo(v);if(o.src&&o.src!==v&&dmg>0){tally(v,dmg);if(isP&&o.kind!=='super')please(6)}
   pop(v.x,2.3*v.K.s,v.z,dmg);burst(v.x,1,v.z,(6+dmg*.3)*(v.cat?.5:1)|0,4+kb*.25);
   if(o.src===G.P)credit(o.kind);
@@ -41,7 +41,7 @@ function act(S,k,dir){ // dir: world angle or null
   const isP=S===G.P;let a=dir!=null?dir:(hyp(S.ix,S.iz)>.3?Math.atan2(S.ix,S.iz):S.f);const v=spd(S);
   if(k==='check'&&S.cd>0)return false;
   if(k==='super'&&S.stars<STAR_MAX)return false;
-  const tgt=isP?near(S,k==='grab'?3.4:9,k==='grab'?1.9:.25+T.assist*.6,a):G.P;
+  const tgt=isP?near(S,k==='grab'?4.1:9,k==='grab'?1.9:.25+T.assist*.6,a):G.P;
   if(tgt&&(k==='grab'||k==='check'||k==='axel'||k==='sweep'||k==='camel')){const ld=k==='grab'?0:.18,ta=Math.atan2(tgt.x+tgt.vx*ld-S.x,tgt.z+tgt.vz*ld-S.z);a=isP?a+angD(a,ta)*(k==='grab'?1:T.assist):ta}
   if(k==='item'){if(!S.item)return false;useItem(S,a);return true}
   const sx=Math.sin(a),cz=Math.cos(a);

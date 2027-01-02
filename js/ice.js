@@ -63,7 +63,7 @@ function dryNear(x,z){for(let r=0;r<32;r+=.7)for(let k=0;k<(r?16:1);k++){const[a
 function leapIn(S){const d=hyp(S.x,S.z),ux=S.x/d,uz=S.z/d;let w=false;for(let r=PR-.5;r>PR-5;r-=.5)w=w||wet(ux*r,uz*r);if(!w&&solid(ux*(PR-3.6),uz*(PR-3.6)))return;
   const[x,z]=dryNear(ux*(PR-3.6),uz*(PR-3.6)),t=clamp(hyp(x-S.x,z-S.z)/10,.6,1.6);S.leap=true;S.vx=(x-S.x)/t;S.vz=(z-S.z)/t;S.vy=21*t/2;S.y=.01;S.f=Math.atan2(S.vx,S.vz);snd(420,.25,.16)}
 const overWater=S=>{const r=S.K.r*.4;return wet(S.x,S.z)&&wet(S.x+r,S.z)&&wet(S.x-r,S.z)&&wet(S.x,S.z+r)&&wet(S.x,S.z-r)};
-function plunge(S){S.sunk=true;S.held=null;if(S!==G.P){pop(S.x,2.6,S.z,'Splash!');if(!G.foes.some(f=>f.fire>0))credit('ice')}ko(S);S.warn.visible=false;S.vx*=.15;S.vz*=.15;S.y=-.01;burst(S.x,.1,S.z,20,6,0x8fd0ee);shock(S.x,S.z,2.2,0x8fd0ee);snd(300,.7,.5,1);snd(110,.5,.4)}
+function plunge(S){S.sunk=true;S.held=null;if(S!==G.P){pop(S.x,2.6*S.K.s,S.z,'Splash!');if(!G.foes.some(f=>f.fire>0))credit('ice')}ko(S);S.warn.visible=false;S.vx*=.15;S.vz*=.15;S.y=-.01;burst(S.x,.1,S.z,20,6,0x8fd0ee);shock(S.x,S.z,2.2,0x8fd0ee);snd(300,.7,.5,1);snd(110,.5,.4)}
 /* an opponent skating under their own power digs in at the edge. Hits, bumps and their own lunges can still carry them over */
 function edge(S,dt){if(S.fire>0)return;if(S.shoved>0){S.shoved-=dt;return}if(!['free','wind','wob'].includes(S.st))return;let x=0,z=0;const r=S.K.r+.15+spd(S)*.06;
   for(let k=0;k<12;k++){const s=Math.sin(k*Math.PI/6),c=Math.cos(k*Math.PI/6);if(wet(S.x+s*r,S.z+c*r)){x+=s;z+=c}}const l=hyp(x,z);if(l<.1)return;x/=l;z/=l;

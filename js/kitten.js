@@ -31,7 +31,7 @@ const catM={},modelOf=k=>CATS[k]&&CATS[k][4]||'kitten';
 async function catSkin(k){catK=k;const m=modelOf(k);if(!CAT&&!catM[m])return;
   const c=await getCat(m);
   if(!c.maps[k]){if(!KITTEN.skins[k])await addJs('assets/cat-'+k+'.js');c.maps[k]=await catTex(KITTEN.skins[k])}
-  if(catK!==k)return;if(CAT!==c){CAT=c;wearCat(G.P)}CAT.body.material.map=CAT.fur.shell.material.map=CAT.maps[k];CAT.fur.uniforms.furLength.value=CATS[k][1]*HAIR;CAT.fur.uniforms.thick.value=CATS[k][2];CAT.fur.uniforms.shag.value=CATS[k][3];if(CAT.tufts)CAT.tufts.visible=k==='maine-coon'}
+  if(catK!==k)return;if(CAT!==c){CAT=c;wearCat(G.P)}CAT.body.material.map=CAT.fur.shell.material.map=CAT.maps[k];CAT.fur.uniforms.furLength.value=CATS[k][1]*HAIR;CAT.fur.uniforms.thick.value=CATS[k][2];CAT.fur.uniforms.shag.value=CATS[k][3];if(CAT.tufts)CAT.tufts.visible=k==='maine-coon';faceTone(CAT)}
 const getCat=m=>catM[m]||(catM[m]=loadCat(m).catch(e=>{delete catM[m];throw e})),SMALL_SCREEN=matchMedia('(pointer:coarse)').matches;
 /* read a model. Textures come as plain images, which every host allows: the loader looks for createImageBitmap once, right at the start, so it is put back before
    anything else can run, even with several models loading at once */
@@ -56,11 +56,11 @@ function catOf(root,model){const M=MODELS[model],c={model,low:M.low||0,chin:M.ch
 function dressCat(c,d,kin){const M=MODELS[c.model];c.tint=new THREE.Color(.17,.17,.18);
   c.fur=growFur(c.body,c.mask,{layers:M.layers||30,kin:kin&&kin.fur});c.fur.uniforms.yarn.value=M.yarn||0;
   c.body.material.color.setScalar(M.tone);c.fur.shell.material.color.setScalar(M.tone*(M.pale||1));
-  if(d)c.dmg=growDamage(c.body,c.fur.shell,d,kin&&kin.dmg);if(M.hood)dyeBody(c.body.material,c.mask,c.tint)}
+  if(d)c.dmg=growDamage(c.body,c.fur.shell,d,kin&&kin.dmg);if(M.hood)dyeBody(c.body.material,c.mask,c.tint);growFace(c)}
 const catReady=(async()=>{const m=modelOf(catK);CAT=await getCat(m);await catSkin(catK).catch(()=>catSkin(m==='kitten'?'original':m));wearCat(G.P);ren.compile(scene,cam);return true})().catch(e=>{console.warn('Kitten not loaded, keeping the blocky skater.',e.message);return false});
 const CATK=1.11; // model size to game size
 /* put the look on a skater: the player's own, or for an opponent a copy from the pool */
-function wearCat(S){const me=S.kind==='player',c=me?CAT:S.cat||foeCat();if(!c)return;if(S.cat)S.b.remove(S.cat.g);if(c.g.parent)c.g.parent.remove(c.g);S.b.traverse(o=>{if(o.isMesh&&!(S.flames||[]).includes(o))o.visible=false});S.b.add(c.g);S.cat=c;if(c.dmg)c.dmg.reset();c.torn=S.torn;Object.assign(c.back,{on:false,a:0,to:0,t:5});c.off=0;c.yaw=S.f;c.loose=0;for(const k in c.sp)c.sp[k].v=0;
+function wearCat(S){const me=S.kind==='player',c=me?CAT:S.cat||foeCat();if(!c)return;if(S.cat)S.b.remove(S.cat.g);if(c.g.parent)c.g.parent.remove(c.g);S.b.traverse(o=>{if(o.isMesh&&!(S.flames||[]).includes(o))o.visible=false});S.b.add(c.g);S.cat=c;if(c.dmg)c.dmg.reset();c.torn=S.torn;Object.assign(c.back,{on:false,a:0,to:0,t:5});c.off=0;c.yaw=S.f;c.loose=0;faceOff(c);for(const k in c.sp)c.sp[k].v=0;
   if(!me){for(const n in c.at)c.at[n].fill(0);c.t=rnd(0,9);c.g.visible=true;c.tint.setRGB(...S.K.coat);wipeTape()}} // a used copy is still in the recording, on someone else
 
 /* ---------- the opponents' look ----------
@@ -74,7 +74,7 @@ function twinCat(a){const r=a.bare.clone(true),b={};r.traverse(o=>{if(o.isBone)b
   const c=catOf(r,a.model),k=CATS[FOE];c.mask=a.mask;c.body.material.map=a.maps[FOE]||a.body.material.map;
   /* the first copy has cotton of its own, which the others share: how finely it is drawn must not depend on how close the player is */
   dressCat(c,a.dmg&&a.dmg.data,{fur:a.fur,dmg:FOES.cotton||a.dmg});if(c.dmg&&!FOES.cotton){FOES.cotton=c.dmg;c.dmg.twin=true;FOES.small=[1,2,3].map(q=>{const g=cottonGeo(q,true);g.instanceCount=2;return g})}
-  const u=c.fur.uniforms;u.furLength.value=k[1]*HAIR;u.thick.value=k[2];u.shag.value=k[3];if(c.tufts)c.tufts.visible=false;
+  const u=c.fur.uniforms;u.furLength.value=k[1]*HAIR;u.thick.value=k[2];u.shag.value=k[3];if(c.tufts)c.tufts.visible=false;faceTone(c);
   FOES.all.push(c);return c}
 const foeCat=()=>FOES.src&&(FOES.free.pop()||twinCat(FOES.src));
 /* an opponent leaves: the copy goes back */
@@ -159,7 +159,7 @@ function hurtSides(S){const t=S.torn;if(S.sunk)return t.map(q=>q*1.12);const los
 /* now and then, in plain skating with nobody near, the kitten turns round and skates backwards for a second or three, often but not all the time. Only the kitten turns:
    the plain body, aim and hits still face forwards, and any move, hit or block snaps it back. Returns the angle it is turned by */
 function backSkate(S,v,dt){const k=S.cat.back;k.idle=hyp(S.ix,S.iz)>.1?0:(k.idle||0)+dt;k.slow=v>2.5?0:(k.slow||0)+dt; // letting go of the stick for a moment, or changing direction, doesn't turn it back
-  const plain=S.st==='free'&&S.y<=.02&&!(S.brace>0||S.wantBrace||S.dog||S.item||S.hus)&&k.idle<(k.on?.7:.01)&&(k.on?k.slow<.9:v>3.5),near=G.foes.some(e=>!e.dead&&hyp(e.x-S.x,e.z-S.z)<(k.on?1.6:3));
+  const plain=S.st==='free'&&S.y<=.02&&!(S.brace>0||S.wantBrace||S.dog||S.item||S.hus)&&k.idle<(k.on?.7:.01)&&(k.on?k.slow<.9:v>3.5),near=G.foes.some(e=>!e.dead&&hyp(e.x-S.x,e.z-S.z)<(k.on?2.4:4));
   if(k.on){k.t-=dt;if(!plain||near||k.t<=0){k.on=false;k.fast=!plain||near;k.to=k.fast||rnd(0,1)<.5?0:k.side*Math.PI*2;k.t=k.fast?rnd(.8,2):rnd(1.4,3.4)}}
   else if(plain&&!near&&(k.t-=dt)<=0){k.on=true;k.fast=false;k.side=rnd(0,1)<.5?-1:1;k.a=0;k.to=k.side*Math.PI;k.t=rnd(1.4,3)}
   if(!k.on&&S.st!=='free'&&Math.abs(k.to)>4){k.a-=k.to;k.to=0;k.fast=true}
@@ -172,6 +172,7 @@ function poseCat(S,dt){const c=S.cat,B=c.B,at=c.at,b=S.b,v=S.st==='enter'&&S.wai
   const k=1-Math.exp(-dt*(S.st==='throw'||S.st==='check'?30:17)),set=(n,x,y,z)=>{at[n][0]=x;at[n][1]=y;at[n][2]=z};
   /* the fight camera is high: lift the chin, most of all when facing it, or all you see is forehead */
   if(!air&&!['down','camel'].includes(S.st)&&!(sm&&(sm.m==='camel'||sm.m==='bow'))){const l=(.28+.22*Math.cos(S.f+(S.tw||0)+S.spin+turned-Math.atan2(cam.position.x-S.x,cam.position.z-S.z)))*c.chin;o.Head[0]-=l*.76;o.neck=[-l*.24,0,0]}
+  turnHead(S,o,S.f+(S.tw||0)+S.spin+turned+b.rotation.y-S.spin,dt);
   for(const n in at){const g=o[n]||[0,0,0],a=at[n];for(let i=0;i<3;i++)a[i]+=(g[i]-a[i])*k}
   /* skirt, tail, wings and ears trail behind: turning swings them, spinning and jumping throws them out */
   const face=S.f+(S.tw||0)+S.spin+turned,turn=clamp(angD(c.yaw,face)/Math.max(dt,.004),-26,26);c.yaw=face;
@@ -183,6 +184,7 @@ function poseCat(S,dt){const c=S.cat,B=c.B,at=c.at,b=S.b,v=S.st==='enter'&&S.wai
   const flap=S.y>.02?Math.sin(t*24)*.4:Math.sin(t*3.2)*.07,w=(o.tuck?.35:0)+wind*.8+fl*.15-(o.splay?.5:0);set('LeftWing',0,w,flap+fl*.15);set('RightWing',0,-w,-flap-fl*.15);set('LeftWingTip',0,w*.5,flap*.8);set('RightWingTip',0,-w*.5,-flap*.8+flop*.95);
   const ear=-wind*.8-fl*.12-up*.2+(S.st==='hit'||S.st==='held'||S.brace>0?-.3:0)+Math.sin(t*2.6)*.03;set('LeftEar',ear,0,0);set('RightEar',ear,0,0);
   for(const n in at)B[n].rotation.set(at[n][0],at[n][1],at[n][2]);
+  B.Head.rotation.x+=clamp(catSpring(c,'headX',0,dt,15,.28),-.7,.7);B.Head.rotation.z+=clamp(catSpring(c,'headZ',0,dt,15,.28),-.6,.6);
   /* stand on the ice: whatever the pose, the lowest point touches it */
   const g=c.g;g.rotation.y=turned;g.position.set(0,.945*CATK,0);S.g.updateMatrixWorld(true);let low=9;for(const[bone,q]of c.pts)low=Math.min(low,catV.copy(q).applyMatrix4(bone.matrixWorld).y-S.y);
   const need=-low;c.off+=((air?Math.max(0,need):need)-c.off)*(1-Math.exp(-dt*16));c.off=Math.max(c.off,need);
@@ -206,7 +208,7 @@ function gripCat(P){const a=P.cat,h=P.held.cat;if(!a||!h||typeof pawTo==='undefi
    opponent only, and more of them get theirs while frames stay fast. On a small or slow device the close-ups of the final hit keep fur for the two fighters */
 let furT=0,furN=0,furLong=0,furSlow=0,furFast=0;const eyes=new THREE.Frustum(),eyeM=new THREE.Matrix4(),ball=new THREE.Sphere();
 function furPace(d){const far=p=>210/Math.max(.5,cam.position.distanceTo(p));
-  if(CAT){const n=Math.round(clamp(far(G.P.g.position),Math.min(7,CAT.cap),CAT.cap));if(n!==CAT.fur.layers){CAT.fur.layers=n;if(CAT.dmg)CAT.dmg.detail(n/30)}}
+  if(CAT){const n=Math.round(clamp(far(G.P.g.position)*G.P.K.s,Math.min(7,CAT.cap),CAT.cap));if(n!==CAT.fur.layers){CAT.fur.layers=n;if(CAT.dmg)CAT.dmg.detail(n/30)}}
   if(FOES.src){cam.updateMatrixWorld();eyes.setFromProjectionMatrix(eyeM.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse));let top=0;const seen=[];
     for(const S of G.foes)if(S.cat){const s=S.K.s;ball.center.copy(S.g.position);ball.center.y+=S.b.position.y*s+s;ball.radius=2.2*s;if(S.cat.g.visible=S.g.visible&&eyes.intersectsSphere(ball))seen.push(S)}
     const many=seen.length>2,final=many&&FOES.cap<30&&G.round>0&&!still();let may=seen;

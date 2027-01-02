@@ -1,11 +1,14 @@
 /* ---------- skaters ---------- */
+/* everyone is as big as the boss, by request: SIZE is how tall they are drawn, BODY how wide they are in a collision.
+   whip: how fast a skater is swung round in a death spiral, lower is quicker. It keeps the light ones light */
+const SIZE=1.65,BODY=.9;
 const KIND={
- player:{hp:100,mass:1,r:.55,s:1,col:ORANGE,spd:1,name:'You'},
- /* coat: colour of the plush hoodie, which tells the kinds apart along with their size */
- grunt:{coat:[.27,.27,.29],hp:55,dmg:.75,mass:.95,r:.55,s:1,col:0x3e444b,spd:.66,atk:['spin'],name:'Spinner'},
- rush:{coat:[.12,.27,.60],hp:46,dmg:.75,mass:.85,r:.5,s:.92,col:0x3a6ea8,spd:.9,atk:['check'],name:'Charger'},
- big:{coat:[.38,.07,.19],hp:100,dmg:.75,mass:2,r:.75,s:1.35,col:0x7a3340,spd:.58,atk:['check','spin'],name:'Bruiser'},
- boss:{coat:[.07,.07,.075],hp:270,dmg:.75,mass:2.6,r:.9,s:1.65,col:0x26282b,spd:.72,atk:['check','sweep','spin','camel'],name:'Boss'}};
+ player:{hp:100,mass:1,r:BODY,s:SIZE,whip:1,col:ORANGE,spd:1,name:'You'},
+ /* coat: colour of the plush hoodie, which tells the kinds apart */
+ grunt:{coat:[.27,.27,.29],hp:55,dmg:.75,mass:.95,r:BODY,s:SIZE,whip:1,col:0x3e444b,spd:.66,atk:['spin'],name:'Spinner'},
+ rush:{coat:[.12,.27,.60],hp:46,dmg:.75,mass:.85,r:BODY,s:SIZE,whip:.92,col:0x3a6ea8,spd:.9,atk:['check'],name:'Charger'},
+ big:{coat:[.38,.07,.19],hp:100,dmg:.75,mass:2,r:BODY,s:SIZE,whip:1.35,col:0x7a3340,spd:.58,atk:['check','spin'],name:'Bruiser'},
+ boss:{coat:[.07,.07,.075],hp:270,dmg:.75,mass:2.6,r:BODY,s:SIZE,whip:1.65,col:0x26282b,spd:.72,atk:['check','sweep','spin','camel'],name:'Boss'}};
 const WAVES=[['grunt','grunt'],['grunt','grunt','rush'],['big','rush','grunt'],['rush','rush','grunt','grunt'],['boss','grunt','rush']];
 /* plain shapes are made once for each size and shared, so skaters and items that come and go leave nothing behind on the graphics card */
 const SHAPES={},shape=(k,...a)=>SHAPES[k+a]||(SHAPES[k+a]=new THREE[k+'Geometry'](...a));

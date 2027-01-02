@@ -8,7 +8,7 @@ const FINAL=3,PRE=.55,HIT=1.4,CUT1=.85,CUT2=1.95,OUT=2.35,RC={a:null,v:null,next
 const sm01=x=>{x=clamp(x,0,1);return x*x*(3-2*x)},roundT=()=>FINAL-G.round,still=()=>calm||G.practice; // still: no slow motion, no shots
 /* called by ko() when that knockout ends the round. next: another round follows; if not, menu opens the end screen when the shots are over */
 function finalHit(v,text,next,menu){if(v!==G.P&&G.P.dead&&G.mode!=='won')return; // the player went down first: that result and its menu stand
-  if(G.round>0)wipeTape();const a=v.lastBy,near=a&&a!==v&&!a.dead&&hyp(a.x-v.x,a.z-v.z)<5.5;
+  if(G.round>0)wipeTape();const a=v.lastBy,near=a&&a!==v&&!a.dead&&hyp(a.x-v.x,a.z-v.z)<6.3;
   Object.assign(RC,{a:near?a:null,v,text,next,menu,ax:near?Math.atan2(v.x-a.x,v.z-a.z):v.f});RC.an=91;RC.hi=-.15;RC.ut=-1;{const s=angD(RC.ax,camYaw)<0?-1:1,o=RC.a||v,w=q=>blocked(o.x,o.z,v.x,v.z,Math.max(o.K.s,v.K.s),q,91,-.15);RC.side=w(s)>w(-s)+.3?-s:s}
   FX.on=false;FX.want=true;G.round=still()||TAPE.some(k=>k.t>0&&k.t<tapeT-.1)?FINAL:FINAL-HIT+.001;v.flash=0;msgT=0;if(still())say(text,1.6);if(next)$('roundB').textContent=G.wave+1===WAVES.length?'Final round':'Round '+(G.wave+1);snd(1100,.5,.25,1)}
 /* next opponents. A Showstopper is allowed to finish first */
@@ -18,17 +18,18 @@ function nextRound(){if(G.practice){spawn(['grunt','rush','big','grunt']);return
 const roundPace=()=>{if(!(G.round>0)||still())return 1;const t=roundT();return t<HIT?0:.025+.875*sm01((t-HIT-.3)/(FINAL-HIT-.3))};
 
 /* ---------- the recording: where every moving part was, for the last PRE seconds ---------- */
-const TAPE=Array.from({length:110},()=>({t:-1,nodes:[],d:new Float32Array(4096),n:0,s:0,worn:[],dmg:[]})),LIVE={nodes:[],back:[],d:new Float32Array(4096),n:0,s:0,worn:[],dmg:[],on:false};let tapeI=0,tapeT=0;
+const TAPE=Array.from({length:110},()=>({t:-1,nodes:[],d:new Float32Array(4096),n:0,s:0,worn:[],dmg:[],mien:[],ex:[]})),LIVE={nodes:[],back:[],d:new Float32Array(4096),n:0,s:0,worn:[],dmg:[],mien:[],ex:[],on:false};let tapeI=0,tapeT=0;
 const loose=()=>[...items,...stars,...shots].map(q=>q.g).concat(items.map(q=>q.ring).filter(Boolean),swarms.map(s=>s.g),all().filter(S=>S.item).map(S=>S.item.g));
 /* the real scene keeps its angles as they are, not as a quaternion: code that sets only rotation.y needs x and z to come back as 0, not as half turns */
 function snap(k){let n=0;const put=o=>{if((n+1)*11>k.d.length){const d=new Float32Array(k.d.length*2);d.set(k.d);k.d=d}const d=k.d,p=o.position,q=k===LIVE?o.rotation:o.quaternion,s=o.scale;let i=n*11;k.nodes[n++]=o;d[i++]=p.x;d[i++]=p.y;d[i++]=p.z;d[i++]=q.x;d[i++]=q.y;d[i++]=q.z;d[i++]=q.w||0;d[i++]=s.x;d[i++]=s.y;d[i++]=s.z;d[i]=o.visible?1:0};
   for(const S of all())S.g.traverse(put);k.s=n;for(const o of loose())o.traverse(put);for(const c of chips)put(c.m);for(const p of puffs)put(p.o);for(const r of rings)put(r.m);if(DOG||k===LIVE)dogG.traverse(put);
-  k.nodes.length=k.n=n;k.worn.length=0;for(const S of all())if(S.cat&&S.cat.dmg)S.cat.dmg.uniforms.dmgSide.value.toArray(k.dmg,k.worn.push(S.cat.dmg)*4-4)} // how torn each skater was
+  k.nodes.length=k.n=n;k.worn.length=0;for(const S of all())if(S.cat&&S.cat.dmg)S.cat.dmg.uniforms.dmgSide.value.toArray(k.dmg,k.worn.push(S.cat.dmg)*4-4);
+  k.mien.length=0;for(const S of all())if(S.cat&&S.cat.face){const i=k.mien.push(S.cat.face)-1;(k.ex[i]||(k.ex[i]=new Float32Array(16))).set(S.cat.face.ex)}} // how torn each skater was
 /* put everything where snapshot a had it, or f of the way on to snapshot b */
 const tq=new THREE.Quaternion();
 function show(a,b,f){for(let n=0;n<a.n;n++){const o=a.nodes[n],d=a.d,i=n*11;o.position.set(d[i],d[i+1],d[i+2]);if(a===LIVE)o.rotation.set(d[i+3],d[i+4],d[i+5]);else o.quaternion.set(d[i+3],d[i+4],d[i+5],d[i+6]);o.scale.set(d[i+7],d[i+8],d[i+9]);o.visible=d[i+10]>0;
     if(b&&b.nodes[n]===o&&d[i+10]&&b.d[i+10]){const e=b.d;o.position.x+=(e[i]-d[i])*f;o.position.y+=(e[i+1]-d[i+1])*f;o.position.z+=(e[i+2]-d[i+2])*f;o.quaternion.slerp(tq.set(e[i+3],e[i+4],e[i+5],e[i+6]),f);for(const[x,j]of[['x',7],['y',8],['z',9]])o.scale[x]+=(e[i+j]-d[i+j])*f}}
-  a.worn.forEach((D,i)=>D.uniforms.dmgSide.value.fromArray(a.dmg,i*4))}
+  a.mien.forEach((f,i)=>f.ex.set(a.ex[i]));a.worn.forEach((D,i)=>D.uniforms.dmgSide.value.fromArray(a.dmg,i*4))}
 function remember(dt){if(G.mode!=='play'||still()||G.round>0||dt<=0)return;tapeT+=dt;
   for(const S of all()){if(S.tx!=null&&!S.dog&&hyp(S.x-S.tx,S.z-S.tz)>2.5)wipeTape();S.tx=S.x;S.tz=S.z} // someone was put somewhere else: don't replay across the jump
   const k=TAPE[tapeI=(tapeI+1)%TAPE.length];k.t=tapeT;snap(k)}

@@ -58,13 +58,13 @@ function pose(S,dt){const v=S.st==='enter'&&S.wait>0?0:spd(S),st=S.st,el=(S.t0||
   if(S.pw){pv.set(0,S.pv,0).applyEuler(b.rotation);b.position.x=-pv.x*S.pw;b.position.z=-pv.z*S.pw;b.position.y+=(S.pv-pv.y)*S.pw}else b.position.x=b.position.z=0;
   easeTurn(S,S.f+b.rotation.y,dt);g.rotation.y=S.f+(S.tw||0);
   /* in a death spiral: far enough out for their paws to end up in the player's */
-  {const P=G.P,on=st==='held'&&P.held===S&&S.cat;S.far=on?S.far+(GRIP+1.75*S.K.s-hyp(S.x-P.x,S.z-P.z)-S.far)*(1-Math.exp(-dt*16)):(S.far||0)*Math.exp(-dt*9);b.position.z+=S.far/S.K.s}
+  {const P=G.P,on=st==='held'&&P.held===S&&S.cat;S.far=on?S.far+(GRIP*P.K.s+1.75*S.K.s-hyp(S.x-P.x,S.z-P.z)-S.far)*(1-Math.exp(-dt*16)):(S.far||0)*Math.exp(-dt*9);b.position.z+=S.far/S.K.s}
   keepIn(S,st==='held'?1:st==='down'?S.lay:0);
   const L=(o,x,z)=>{o.rotation.x+=(x-o.rotation.x)*q;o.rotation.z+=(z-o.rotation.z)*q};L(S.LL,lx,lz);L(S.LR,rx,rz);L(S.AL,al,azl);L(S.AR,ar,azr);
   S.m.color.setHex(S.flash>0?0xffffff:S.K.col);if(S.dead)g.scale.setScalar(S.K.s*clamp(S.fade*2,.01,1));
   b.visible=!(S.inv>0&&st!=='super'&&st!=='counter'&&S===G.P&&Math.sin(G.time*40)>.4);
   if(S!==G.P){S.warn.visible=st==='wind';if(st==='wind')S.warn.scale.setScalar(.8+S.t/S.t0*1.1)}
-  const rr={grab:1.75,camel:2.5*S.K.s,spin:2+S.K.s-1,sweep:1.35*S.K.s,axel:AXEL[S.lv||1].r,super:2.6}[st]||S.K.r;S.dbg.visible=T.boxes;S.dbg.position.set(S.x,.05,S.z);S.dbg.scale.setScalar(rr);if(S.cat)poseCat(S,dt)}
+  const rr={grab:1.25+(S.K.s-1)*.6,camel:CAMEL,spin:2+S.K.s-1,sweep:1.35*S.K.s,axel:AXEL[S.lv||1].r,super:2.6}[st]||S.K.r;S.dbg.visible=T.boxes;S.dbg.position.set(S.x,.05,S.z);S.dbg.scale.setScalar(rr);if(S.cat)poseCat(S,dt)}
 const GRIP=.56;
 
 const pv=new THREE.Vector3(),lk=new THREE.Vector3(),rp=new THREE.Vector3(),rl=new THREE.Vector3(0,.5,-2);let W=0,H=0,evK=0;
@@ -99,7 +99,7 @@ function camera(dt){const P=G.P,CA=calm?0:T.cine,wide0=W>H,base=wide0?21:clamp(1
     const gx=q.x-P.x,gz=q.z-P.z,fit=Math.max(Math.abs(gx)/(.6*cam.aspect),Math.abs(gz)/(wide0?.55:.5));ease(C.fd,clamp(fit,flown&&flown.dog?base*(wide0?1.05:1.25):d*.84,base*(wide0?1.25:1.6)),5,dt);
     const mw=ease(C.fm,flown&&flown.dog?.85:.5,4,dt);cx+=(P.x+(C.fx.x-P.x)*mw-cx)*fk;cz+=(P.z+(C.fz.x-P.z)*mw-cz)*fk;D+=(C.fd.x-D)*fk}
   /* the showstopper opens on a close-up of the player, then pulls back out for the tricks */
-  const open=CA&&!show&&P.st==='super'&&P.sn===0,sk=clamp(ease(C.su,open?Math.min(1,CA):0,open?8:4.6,dt),0,1);cx+=(P.x-cx)*sk;cz+=(P.z-cz)*sk;D+=((wide0?4.6:6.8)-D)*sk;
+  const open=CA&&!show&&P.st==='super'&&P.sn===0,sk=clamp(ease(C.su,open?Math.min(1,CA):0,open?8:4.6,dt),0,1);cx+=(P.x-cx)*sk;cz+=(P.z-cz)*sk;D+=((wide0?4.6:6.8)*P.K.s-D)*sk;
   /* stay high enough near the front boards to see over the crowd */
   const pt0=Math.max(C.tilt.x-11*evK,36+Math.max(0,P.z-5)*1.2),pit=(pt0+(24+Math.max(0,P.z-7)*4-pt0)*sk)*DEG,yw=(C.yaw.x+C.side.x*10*evK)*DEG,sy=Math.sin(yw),cy=Math.cos(yw);camYaw=yw;
   /* keep the player in frame, measured along the turned view */
@@ -107,7 +107,7 @@ function camera(dt){const P=G.P,CA=calm?0:T.cine,wide0=W>H,base=wide0?21:clamp(1
   /* shake is a quick smooth wobble, not random jumps */
   G.shake*=Math.exp(-dt*7);const s=G.shake*T.shake*.28,q=G.time*38,jx=Math.sin(q)*s,jy=Math.sin(q*1.27+1)*s;
   const lo=(wide0?0:1.5)*(1-sk),R=D*1.012,h=R*Math.cos(pit); // on tall screens, lift the action above the thumbs
-  cam.position.set(cx+sy*h+jx,R*Math.sin(pit)+jy,cz+cy*h+lo);lk.set(cx+jx*.5,.6+.85*sk+ease(C.up,P.st==='super'?P.y*.5:0,5,dt),cz+lo);
+  cam.position.set(cx+sy*h+jx,R*Math.sin(pit)+jy,cz+cy*h+lo);lk.set(cx+jx*.5,.6*P.K.s+.85*P.K.s*sk+ease(C.up,P.st==='super'?P.y*.5:0,5,dt),cz+lo);
   /* wide establishing shot of the pit, then drop to the fight camera; steering skips it */
   const wide=ARk==='pit'&&!calm;if(G.mode==='play')G.intro=Math.max(0,G.intro-dt*(hyp(P.ix,P.iz)>.3?1.6:.5));else if(G.mode==='menu')G.intro=1;
   const k0=wide?clamp(G.intro*1.35,0,1):0,k=k0*k0*(3-2*k0);if(k>0){const f=clamp(1.6/cam.aspect,1,1.9);rp.set(Math.sin(G.time*.12)*3,15.5*f,29*f);cam.position.lerp(rp,k);lk.lerp(rl,k)}ringL.visible=k>.45;if(G.round>0)roundCam();cam.lookAt(lk)}
@@ -122,7 +122,7 @@ function overlay(dt){for(const f of G.foes){pv.set(f.x+(f.in?f.in[0]:0),2.5*f.K.
   $('tags').style.opacity=G.round>0?0:1;
   for(const n of nums){if(n.l<=0)continue;n.l-=dt;n.p.y+=dt*1.6;pv.copy(n.p).project(cam);n.e.style.transform=`translate(${(pv.x+1)/2*W-12}px,${(1-pv.y)/2*H-20}px)`;n.e.style.opacity=n.l>0?clamp(n.l*3,0,1):0}
   $('hpI').style.width=clamp(G.P.hp/G.P.K.hp*100,0,100)+'%';const full=G.P.stars>=STAR_MAX;if($('starH').dataset.n!=G.P.stars){$('starH').dataset.n=G.P.stars;$('starH').innerHTML='★'.repeat(G.P.stars)+'<i>'+'★'.repeat(STAR_MAX-G.P.stars)+'</i>';$('starH').setAttribute('aria-label',G.P.stars+' of '+STAR_MAX+' stars')}
-  {const P=G.P;pv.set(P.x,(P.item?3.9:2.5)+P.y,P.z).project(cam);P.tag.style.display=P.dead||G.mode==='menu'||G.intro>.3?'none':'';tagAt(P,(pv.x+1)/2*W,(1-pv.y)/2*H)}
+  {const P=G.P;pv.set(P.x,(P.item?3.9:2.5)*P.K.s+P.y,P.z).project(cam);P.tag.style.display=P.dead||G.mode==='menu'||G.intro>.3?'none':'';tagAt(P,(pv.x+1)/2*W,(1-pv.y)/2*H)}
   readyPrompt(full&&G.mode==='play'&&!G.P.dead&&G.P.st!=='super');$('superB').hidden=!full;
   $('waveT').textContent=G.practice?'Practice':'Round '+(G.wave||1)+' of '+WAVES.length;const n=G.foes.filter(f=>!f.dead).length;$('leftT').textContent=n?n+' left':'';
   $('combo').textContent=G.chain.length>1?G.chain.length+' chain: '+G.chain.slice(-3).map(k=>LABEL[k]).join(', '):'';
@@ -132,7 +132,7 @@ function overlay(dt){for(const f of G.foes){pv.set(f.x+(f.in?f.in[0]:0),2.5*f.K.
   msgT-=dt;if(msgT<=0)$('msg').style.opacity=0}
 function frame(rd,draw=true){pollPad();if(typeof FILM!=='undefined'&&FILM.on)return filmFrame(rd,draw);replayOff();let dt=Math.min(rd,.05);const run=['play','over','won','menu','end'].includes(G.mode);let sd=dt;
   if(G.stop>0){G.stop-=dt;sd=0}if(G.slow>0){G.slow-=dt;sd*=.35}sd*=roundPace();stepRound(dt);
-  if(run){let n=Math.max(1,Math.ceil(sd/.0085));if(sd>0)for(let i=0;i<n;i++)step(sd/n);all().forEach(s=>pose(s,Math.max(sd,.001)));if(G.P.held&&G.P.st==='spiral')gripCat(G.P)}
+  if(run){let n=Math.max(1,Math.ceil(sd/.0085));if(sd>0)for(let i=0;i<n;i++)step(sd/n);all().forEach(s=>pose(s,Math.max(sd,.001)));if(G.P.held&&G.P.st==='spiral')gripCat(G.P);all().forEach(s=>faceStep(s,dt))}
   for(const c of chips)if(c.l>0&&run){c.l-=sd;c.v[1]-=14*sd;c.m.position.x+=c.v[0]*sd;c.m.position.y=Math.max(.08,c.m.position.y+c.v[1]*sd);c.m.position.z+=c.v[2]*sd;if(c.l<=0)c.m.visible=false}
   for(const r of rings)if(r.l>0){r.l-=G.round>0?sd:dt;const k=1-r.l/.35;r.m.scale.setScalar(r.r*k+.1);r.m.material.opacity=1-k;if(r.l<=0)r.m.visible=false}
   remember(sd);replayOn();

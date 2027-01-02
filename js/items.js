@@ -30,7 +30,7 @@ function stepItems(dt){const P=G.P;
     else{q.l-=dt;q.wait-=dt;q.g.rotation.y+=dt*1.6;q.y=.12+Math.sin(G.time*4)*.08;const on=q.l>3||Math.sin(G.time*18)>0;q.g.visible=q.ring.visible=on;
       if(!(q.wait>0))for(const S of all()){const me=S===P;if(S.item&&ITEMS[q.k].fly||S.dead||S.y>=1||hyp(S.x-q.x,S.z-q.z)>=S.K.r+.75||(me?S.st==='down':S.st!=='free'||G.practice&&!G.spar)||useless(S,q.k))continue;
         scene.remove(q.ring);if(!ITEMS[q.k].fly){scene.remove(q.g);activate(S,q.k);return false}
-        S.item={k:q.k,g:q.g};S.useT=rnd(.8,1.8);q.g.visible=true;pop(S.x,3*S.K.s,S.z,ITEMS[q.k].name+'!');snd(me?700:340,.15,.2);snd(me?1050:260,.2,.18);return false}}
+        emote(S,'glad',.9);S.item={k:q.k,g:q.g};S.useT=rnd(.8,1.8);q.g.visible=true;pop(S.x,3*S.K.s,S.z,ITEMS[q.k].name+'!');snd(me?700:340,.15,.2);snd(me?1050:260,.2,.18);return false}}
     q.g.position.set(q.x,q.y,q.z);if(q.l<=0){scene.remove(q.g);scene.remove(q.ring);return false}return true});
   for(const S of all()){if(S.item){if(S.dead||S.st==='down'||S.st==='held')letGo(S);else{S.item.g.position.set(S.x,2.55*S.K.s+S.y+Math.sin(G.time*5)*.06,S.z);S.item.g.rotation.y+=dt*2}}
     if(S.wax>0){S.wax-=dt;if(Math.random()<.4)burst(S.x,.05,S.z,1,2,0x49c26b)}}
@@ -72,10 +72,10 @@ function stepShot(q,dt){const foe=q.by!==G.P,T1=foe?[G.P]:G.foes;if(foe&&Math.ra
 function useItem(S,a){const q=S.item,me=S===G.P,V=22;S.item=null;const e=near(S,14,.45,a);if(e){const t=hyp(e.x-S.x,e.z-S.z)/V;a+=angD(a,Math.atan2(e.x+e.vx*t-S.x,e.z+e.vz*t-S.z))*T.assist}
     setS(S,'throw',.3);S.f=a;const q1={by:S,hold:.5,k:q.k,g:q.g,x:S.x+Math.sin(a)*.5,z:S.z+Math.cos(a)*.5,vx:Math.sin(a)*V,vz:Math.cos(a)*V,l:q.k==='cracker'||q.k==='jar'?1.1:2.4,left:4,K:{r:.25},hits:new Set()};shots.push(q1);if(me)flown=q1;q.g.rotation.set(0,a,0);snd(900,.18,.16,1)}
 /* picked up something that is not thrown: it works straight away, without interrupting the skater */
-function activate(S,k){const q={k},me=S===G.P,it=ITEMS[k];if(me)say(it.name+'!',.9);else pop(S.x,3.2*S.K.s,S.z,it.name+'!');
+function activate(S,k){emote(S,'glad',1);const q={k},me=S===G.P,it=ITEMS[k];if(me)say(it.name+'!',.9);else pop(S.x,3.2*S.K.s,S.z,it.name+'!');
   if(k==='flame')return ignite(S);if(k==='whistle')return callDog(S,aimed(S,hyp(S.ix,S.iz)>.3?Math.atan2(S.ix,S.iz):S.f));
-  if(q.k==='cocoa'){const n=Math.min(Math.round(S.K.hp*.35),Math.ceil(S.K.hp-S.hp));S.hp+=n;pop(S.x,3,S.z,'+'+n);shock(S.x,S.z,1.6,0x49c26b);snd(520,.3,.2);snd(780,.4,.18)}
+  if(q.k==='cocoa'){const n=Math.min(Math.round(S.K.hp*.35),Math.ceil(S.K.hp-S.hp));S.hp+=n;pop(S.x,2.8*S.K.s,S.z,'+'+n);shock(S.x,S.z,1.6,0x49c26b);snd(520,.3,.2);snd(780,.4,.18)}
   if(q.k==='wax'){S.wax=8;shock(S.x,S.z,1.8,0x49c26b);snd(600,.5,.2);snd(2400,.3,.1,1)}
-  if(q.k==='bell'&&!me){shock(S.x,S.z,9,0xd01f2e);for(const f of[1040,1560,2100])snd(f,.7,.15);const P=G.P;if(!P.dead&&!(P.inv>0)&&!(P.brace>0)&&['free','wob','land'].includes(P.st)&&hyp(P.x-S.x,P.z-S.z)<9){setS(P,'hit',1.8);P.vx*=.2;P.vz*=.2;pop(P.x,2.6,P.z,'Dazed');rumble(.5,250)}}
+  if(q.k==='bell'&&!me){shock(S.x,S.z,9,0xd01f2e);for(const f of[1040,1560,2100])snd(f,.7,.15);const P=G.P;if(!P.dead&&!(P.inv>0)&&!(P.brace>0)&&['free','wob','land'].includes(P.st)&&hyp(P.x-S.x,P.z-S.z)<9){setS(P,'hit',1.8);P.vx*=.2;P.vz*=.2;pop(P.x,2.6*P.K.s,P.z,'Dazed');rumble(.5,250)}}
   if(q.k==='bell'&&me){please(20);G.cheer=1.5;shock(S.x,S.z,9,0xffd23f);for(const f of[1040,1560,2100])snd(f,.9,.2);rumble(.6,300);G.shake=Math.max(G.shake,.4);
     for(const e of G.foes)if(!e.dead&&e.st!=='enter'&&e.st!=='down'&&hyp(e.x-S.x,e.z-S.z)<9){setS(e,'hit',1.8);e.hunt=false;e.vx*=.2;e.vz*=.2;pop(e.x,2.6*e.K.s,e.z,'Dazed')}}}

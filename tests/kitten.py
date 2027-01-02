@@ -23,7 +23,7 @@ with sync_playwright() as p:
      for(const s of['hit','down','wob','land','throw','use']){const P=go(1);setS(P,s,.5);f(45)}
      go(1);G.P.stars=3;X.act(G.P,'super',Math.PI/2);f(420);
      const P=go(1);ignite(P);let gap=0;for(let i=0;i<60;i++){P.vx=6;f(1);scene.updateMatrixWorld(true);for(const[L,n]of[[P.LR,'LeftFoot'],[P.LL,'RightFoot']]){const a=v.setFromMatrixPosition(L.matrixWorld).clone();a.y-=.79*P.K.s;gap=Math.max(gap,a.distanceTo(new THREE.Vector3().setFromMatrixPosition(CAT.B[n].matrixWorld)))}}
-     if(sink<-.03)bad.push('BAD sinks '+sink);if(float>.12)bad.push('BAD floats '+float);if(gap>.7)bad.push('BAD flames off the feet '+gap);
+     if(sink<-.03)bad.push('BAD sinks '+sink);if(float/G.P.K.s>.12)bad.push('BAD floats '+float);if(gap/G.P.K.s>.7)bad.push('BAD flames off the feet '+gap);
      const cut=Object.entries(claw).filter(([k,o])=>o[0]<-.03||o[1]<.2).map(([k,o])=>k+' '+o.map(x=>x.toFixed(2)));if(cut.length)bad.push('BAD claws in the ice or the face: '+cut.join(', '));
      return {claws:'lowest '+Math.min(...Object.values(claw).map(o=>o[0])).toFixed(2)+', nearest the nose '+Math.min(...Object.values(claw).map(o=>o[1])).toFixed(2),frames:n,states:[...seen].join(' '),sink:+sink.toFixed(3),float:+float.toFixed(3),flameGap:+gap.toFixed(2),bad}}"""))
     print('backwards',g.evaluate("""()=>{const X=__game,G=X.G,P=G.P,k=CAT.back,bad=[];X.T.god=true;const key=d=>dispatchEvent(new KeyboardEvent(d?'keydown':'keyup',{code:'KeyD'}));
