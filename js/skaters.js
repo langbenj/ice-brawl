@@ -1,10 +1,10 @@
 /* ---------- skaters ---------- */
 const KIND={
  player:{hp:100,mass:1,r:.55,s:1,col:ORANGE,spd:1,name:'You'},
- grunt:{hp:55,mass:.95,r:.55,s:1,col:0x3e444b,spd:.66,atk:['spin'],name:'Spinner'},
- rush:{hp:46,mass:.85,r:.5,s:.92,col:0x3a6ea8,spd:.9,atk:['check'],name:'Charger'},
- big:{hp:130,mass:2,r:.75,s:1.35,col:0x7a3340,spd:.58,atk:['check','spin'],name:'Bruiser'},
- boss:{hp:340,mass:2.6,r:.9,s:1.65,col:0x26282b,spd:.72,atk:['check','sweep','spin','camel'],name:'Boss'}};
+ grunt:{hp:55,dmg:.75,mass:.95,r:.55,s:1,col:0x3e444b,spd:.66,atk:['spin'],name:'Spinner'},
+ rush:{hp:46,dmg:.75,mass:.85,r:.5,s:.92,col:0x3a6ea8,spd:.9,atk:['check'],name:'Charger'},
+ big:{hp:100,dmg:.75,mass:2,r:.75,s:1.35,col:0x7a3340,spd:.58,atk:['check','spin'],name:'Bruiser'},
+ boss:{hp:270,dmg:.75,mass:2.6,r:.9,s:1.65,col:0x26282b,spd:.72,atk:['check','sweep','spin','camel'],name:'Boss'}};
 const WAVES=[['grunt','grunt'],['grunt','grunt','rush'],['big','rush','grunt'],['rush','rush','grunt','grunt'],['boss','grunt','rush']];
 const box=(w,h,d,m,x,y,z,p)=>{const b=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);b.position.set(x,y,z);b.castShadow=true;p.add(b);return b};
 function make(kind,x,z){
