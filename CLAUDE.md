@@ -14,6 +14,7 @@ Files in `js/` are plain scripts sharing one global scope, loaded in the order l
 - `arenas.js`: the pit, and `ARENAS`
 - `effects.js`: skate marks, ice chips, shock rings
 - `fur.js`: shell fur (`growFur`): layers of strands drawn over a mesh in one instanced call
+- `damage.js`: rips and stuffing on the kitten. `growDamage` adds one painted map to the body and fur shaders, so it works on every skin; each rip has a cotton tuft on a bone. `hurtSides` in `kitten.js` turns lost health into damage
 - `kitten.js`: the player's look. `catPose` gives joint angles for each state; `poseCat` applies them after `pose()`, springs the skirt, tail, wings and ears, and keeps the blades on the ice. `CATS` lists the skins. A new move needs a pose here as well as in `pose()`
 - `skaters.js`: `KIND` stats, `WAVES`, block character builder
 - `state.js`: `G` game state, sound, reset, spawning
@@ -29,7 +30,7 @@ Files in `js/` are plain scripts sharing one global scope, loaded in the order l
 - `menus.js`, `main.js`: menus and the button remapping popup; poses, camera, HUD, main loop
 
 ## The kitten's files
-`assets/kitten.js` (model and fur mask) and `assets/cat-*.js` (skins) are base64 in plain scripts so the game runs straight from disk. Don't edit them: they are made by `docs/characters/angel-kitten/model/tools/pack.py`. They load after the game starts; the blocky skater plays until then, or if they fail.
+`assets/kitten.js` (model and fur mask), `assets/cat-*.js` (skins) and `assets/cat-damage.js` (where it rips, made by `damage.py`) are base64 in plain scripts so the game runs straight from disk. Don't edit them: they are made by `docs/characters/angel-kitten/model/tools/pack.py`. They load after the game starts; the blocky skater plays until then, or if they fail.
 
 ## Adding an arena
 Add an entry to `ARENAS` with `bound` (push a skater back inside and report the wall normal), `posts`, `clamp` (a safe target for AI), `spot` (spawn points; an optional fifth value makes the skater wait in a tunnel, then skate in, see `enter` in `simulation.js`), a Three.js group and lighting. The menu picks it up. Some pit-only features check `ARk==='pit'`: board materials, intro shot, crowd, gates.
@@ -37,6 +38,9 @@ Add an entry to `ARENAS` with `bound` (push a skater back inside and report the 
 ## Design decisions
 - Hockey-style controls: left stick skates, right stick flick body checks. Tricks have their own buttons; LB is the Showstopper.
 - The player is the angel kitten, orange by default (`persian` in `CATS`, a short-haired ginger tabby); Orange, Calico and Persian (`tortie`) are painted after photos of real cats, by request; opponents are still blocky. The kitten is only a look: hits, speed and timing come from the plain body. Fur layers drop with distance and on slow devices (`furPace`).
+- At random in plain skating, with nobody near, the kitten turns round and skates backwards for a few seconds (`backSkate` in `kitten.js`). Only the look turns; aim and hits don't.
+- Damage shows on the kitten: rips with stuffing, a tattered skirt, a sewn patch on a leg (none on the wing, by request) and a hanging wing tip, after the five damage sheets. By request, cuts open straight away (never a stitched seam first), there is no plaster on the forehead and both ears stay up. The stuffing should read as pulled cotton with loose fibres and shaded folds, not white blobs: it sits down in the rip, strands of fur fall over its edge (never a clean cut-out round it), and it must never look like blood, by request: the shade round a rip stays faint and neutral (dark shade on orange fur turns rust red), with no reds or browns. The five sheets' worst state comes at a bit over half damage (`MID`); from there the holes keep growing and new tears keep opening, by request, rather than more stuffing from the same few.
+- Damage is directional, by request: front, back, left and right each have their own level (`hitSide` and `hurtSides` in `kitten.js`, `sideLevels` in `damage.js`), from where each hit lands on the kitten as it is seen to face. A side that was never hit stays whole, with no stuffing at all, by request; each rip belongs to the side it faces (`side` map from `damage.py`). Damage from no one direction (moths) goes all round. A new rip is a `more(...)` line in `damage.py`. It follows health, so healing mends it. It must stay cute and cartoony, by request: nothing ever touches the eyes, nose or mouth.
 - No punch. Death spiral (X / J) grabs, swings and throws; flying camel (RB / Y key) is the long leaping kick. Takeoff speed decides a single, double or triple axel (`AXEL` in `combat.js`).
 - Blocking never stops movement: it caps speed at `BLOCK` (`simulation.js`), and no attack can start while it is held.
 - Damage scales with speed. Moves that connect can cancel into a different move. Variety pleases the crowd (`please`, `G.mood`, never shown), and a pleased crowd throws gifts more often.
