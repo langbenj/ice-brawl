@@ -24,7 +24,7 @@ const pause=()=>{if(G.mode==='play')openMenu('Paused',G.practice?'Practice dummi
 function resume(){G.mode='play';$('menu').hidden=true;document.activeElement?.blur();ui()}
 $('goB').onclick=()=>{audio();if(G.mode!=='pause')reset();resume()};$('reB').onclick=()=>{audio();reset(G.practice);resume()};$('prB').onclick=()=>{audio();reset(true);resume()};$('pauseB').onclick=pause;
 const arT=()=>{$('arB').textContent='Arena: '+AR.name};$('arB').onclick=()=>{const k=Object.keys(ARENAS);setArena(k[(k.indexOf(ARk)+1)%k.length]);arT()};setArena(ARk);arT();
-const catT=()=>$('catB').textContent='Cat: '+CATS[catK][0];$('catB').onclick=()=>{const k=Object.keys(CATS),n=k[(k.indexOf(catK)+1)%k.length],was=catK;catSkin(n).then(()=>{try{localStorage.setItem('icebrawl-cat',catK)}catch(e){}}).catch(()=>{$('catB').textContent='That cat did not load. Try again.';catK=was});catT()};catT();
+const catT=()=>$('catB').textContent='Skater: '+CATS[catK][0];$('catB').onclick=()=>{const k=Object.keys(CATS).filter(q=>!MODELS[modelOf(q)].foe),n=k[(k.indexOf(catK)+1)%k.length],was=catK;catSkin(n).then(()=>{try{localStorage.setItem('icebrawl-cat',catK)}catch(e){}}).catch(()=>{$('catB').textContent='That skater did not load. Try again.';catK=was});catT()};catT();
 /* stats: same sliders as tuning, held to the points budget */
 $('stats').innerHTML=STATS.map(([k,n,why])=>`<label class="row stat"><span><b>${n}</b><output id="o-${k}"></output><small>${why} <em id="e-${k}"></em></small></span><input type="range" id="s-${k}" min="1" max="${STAT_MAX}" step="1"></label>`).join('');
 let statMsg='';function showStats(){const left=STAT_POINTS-spent();STATS.forEach(([k,,,fx])=>{$('s-'+k).value=ST[k];$('o-'+k).textContent=ST[k];$('e-'+k).textContent=ST[k]===5?'':fx(statK(k))+'.'});

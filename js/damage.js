@@ -32,12 +32,14 @@ function cottonGeo(seed,small){const layers=small===true?3:PUFF;small=small===tr
   g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(N,3));g.setAttribute('fold',new THREE.Float32BufferAttribute(F,1));g.setAttribute('hair',new THREE.Float32BufferAttribute(H,1));g.setIndex(I.slice(0,lumps));if(small)return g;
   const h=new THREE.BufferGeometry();for(const k of['position','normal','fold','hair'])h.setAttribute(k,g.attributes[k]);h.setAttribute('layer',new THREE.BufferAttribute(new Float32Array(P.length/3),1));h.setIndex(I.slice(lumps));return{lumps:g,fibres:h}}
 const clamp01=v=>Math.max(0,Math.min(1,v));
-function growDamage(body,shell,{map,color,side,wounds,gamma='1.'}){
-  map.flipY=color.flipY=side.flipY=false;const u={dmgMap:{value:map},dmgCol:{value:color},dmgWho:{value:side},dmgSide:{value:new THREE.Vector4()}},g=body.geometry,at=g.attributes,bones=body.skeleton.bones,cloth=new Float32Array(at.position.count);
+/* `kin` is the damage of another copy of the same model: where its tufts sit is known already, and with `kin.twin` the cotton is shared too.
+   Levels, rips and the size of each tuft always belong to this copy alone */
+function growDamage(body,shell,{map,color,side,wounds,gamma='1.'},kin=null){
+  map.flipY=color.flipY=side.flipY=false;const u={dmgMap:{value:map},dmgCol:{value:color},dmgWho:{value:side},dmgSide:{value:new THREE.Vector4()}},g=body.geometry,at=g.attributes,bones=body.skeleton.bones;wounds=wounds.map(w=>({...w,was:0}));const cloth=new Float32Array(at.position.count);
   const get=(a,i,k)=>k?k===1?a.getY(i):k===2?a.getZ(i):a.getW(i):a.getX(i),unit=at.skinWeight.normalized?1/255:1;
-  for(let i=0;i<cloth.length;i++)for(let k=0;k<4;k++)if(bones[get(at.skinIndex,i,k)].name.startsWith('Skirt'))cloth[i]+=get(at.skinWeight,i,k)*unit;
-  g.setAttribute('_cloth',new THREE.BufferAttribute(cloth,1));
-  const wrap=(m,key,fn)=>{const old=m.onBeforeCompile;m.onBeforeCompile=(p,r)=>{old.call(m,p,r);Object.assign(p.uniforms,u);fn(p)};m.customProgramCacheKey=()=>key;m.needsUpdate=true};
+  if(!kin)for(let i=0;i<cloth.length;i++)for(let k=0;k<4;k++)if(bones[get(at.skinIndex,i,k)].name.startsWith('Skirt'))cloth[i]+=get(at.skinWeight,i,k)*unit;
+  if(!kin)g.setAttribute('_cloth',new THREE.BufferAttribute(cloth,1));
+  const wrap=(m,key,fn)=>wrapMat(m,key,u,fn);
   wrap(body.material,'cat-body',p=>{
     p.vertexShader=p.vertexShader.replace('#include <common>','#include <common>\nattribute float _cloth;attribute vec4 _fur;varying float vCloth,vBare;varying vec3 vAt;').replace('#include <begin_vertex>','#include <begin_vertex>\nvAt=position;vCloth=_cloth;vBare=1.-smoothstep(.002,.008,_fur.w);');
     p.fragmentShader=p.fragmentShader.replace('#include <common>',`#include <common>\nvarying float vCloth,vBare;varying vec3 vAt;\n${NOISE}\n${DMG_GLSL}`).replace('#include <map_fragment>',`#include <map_fragment>
@@ -62,9 +64,9 @@ if(torn){if(room<.03)discard;float c=ns(vRoot*19.)*.65+ns(vRoot*43.)*.35;trim=.1
     .replace('top=min(top,1.);','top=min(top,1.)*trim;').replace('/*dmg*/','')
     .replace('void main()',DMG_GLSL+'\nvoid main()')});
   /* cotton: one tuft for each rip, on the bone that moves the skin there */
-  const geo=[1,2,3].map(q=>cottonGeo(q)),m=new THREE.MeshStandardMaterial({color:0xfdf6ea,emissive:0xffe8d0,emissiveIntensity:.07,roughness:1,side:THREE.DoubleSide}),pos=at.position,inv=body.skeleton.boneInverses,v=new THREE.Vector3(),q=new THREE.Vector3(),mx=new THREE.Matrix4();
+  const share=kin&&kin.twin,geo=share?kin.geo:[1,2,3].map(q=>cottonGeo(q)),m=share?kin.cotton:new THREE.MeshStandardMaterial({color:0xfdf6ea,emissive:0xffe8d0,emissiveIntensity:.07,roughness:1,side:THREE.DoubleSide}),pos=at.position,inv=body.skeleton.boneInverses,v=new THREE.Vector3(),q=new THREE.Vector3(),mx=new THREE.Matrix4();
   // layers below 0 belong to loose scraps, which always use all of theirs
-  const puffSpan={value:1};m.alphaToCoverage=true;m.onBeforeCompile=p=>{p.uniforms.puffSpan=puffSpan;
+  const puffSpan=share?kin.puffSpan:{value:1};m.alphaToCoverage=true;if(!share)m.onBeforeCompile=p=>{p.uniforms.puffSpan=puffSpan;
     p.vertexShader=p.vertexShader.replace('#include <common>','#include <common>\nattribute float layer,fold,hair;uniform float puffSpan;varying float vL,vFold,vHair;varying vec3 vP;').replace('#include <beginnormal_vertex>','vec3 objectNormal=normalize(normal*.9+normalize(position+vec3(0.,0.,.7))*.35);')
       .replace('#include <begin_vertex>','vL=layer<0.?-layer:min(layer*puffSpan,1.);vP=position;vFold=fold;vHair=hair;vec3 transformed=hair<0.?position+normal*vL*(layer<0.?.55:.15+.34*pow(.5+.5*sin(position.x*11.+position.z*6.)*sin(position.y*13.+position.x*4.),3.))+vec3(sin(position.y*9.+position.z*5.),cos(position.x*8.)-.5,sin(position.x*7.))*vL*vL*.12:position*step(abs(layer),0.);');
     p.fragmentShader=p.fragmentShader.replace('#include <common>',`#include <common>\nvarying float vL,vFold,vHair;varying vec3 vP;\n${NOISE}\n${FIBRE}`).replace('#include <map_fragment>',`if(vHair<0.&&!gl_FrontFacing)discard;float f=fibres(vP,1.),fine=ns(vP*44.)*.6+ns(vP*88.+5.)*.4,clump=ns(vP*3.6+2.),a=1.;
@@ -73,15 +75,20 @@ if(vHair>.55){a=1.-smoothstep(.55,1.,vHair);if(a<.2)discard;}
 diffuseColor.a=a;
 float lit=mix(.26,1.,vFold)*mix(.80,1.04,smoothstep(.25,.65,clump))*(vHair<0.?mix(.72,1.,smoothstep(0.,.7,vL))*mix(.88,1.06,f):1.);
 diffuseColor.rgb*=pow(mix(vec3(.42,.39,.41),vec3(1.24,1.22,1.18),clamp(lit*1.16,0.,1.)),vec3(${gamma}));`)};
-  const tufts=wounds.filter(w=>w.puff).flatMap(w=>w.r[0]>2*w.r[1]?[-1,1].map(d=>[w,d]):[[w,0]]).map(([w,dx],wi)=>{q.fromArray(w.p);let best=9,bi=0;for(let i=0;i<pos.count;i++){const d=v.fromBufferAttribute(pos,i).distanceToSquared(q);if(d<best){best=d;bi=i}}
+  /* the same cotton, lit up white for the flash of a hit */
+  const hot=share?kin.hot:m.clone();if(!share){hot.onBeforeCompile=m.onBeforeCompile;hot.emissive.set(0xffffff);hot.emissiveIntensity=1;if(m.customProgramCacheKey)hot.customProgramCacheKey=m.customProgramCacheKey}let isHot=false;
+  const spots=kin?kin.spots:wounds.flatMap((w,n)=>!w.puff?[]:w.r[0]>2*w.r[1]?[[n,-1],[n,1]]:[[n,0]]).map(([wn,dx])=>{const w=wounds[wn];q.fromArray(w.p);let best=9,bi=0;for(let i=0;i<pos.count;i++){const d=v.fromBufferAttribute(pos,i).distanceToSquared(q);if(d<best){best=d;bi=i}}
     let b=0,bw=-1;for(let k=0;k<4;k++){const c=get(at.skinWeight,bi,k);if(c>bw){bw=c;b=get(at.skinIndex,bi,k)}}
-    const o=new THREE.Mesh(geo[wi%3].lumps,m),n=new THREE.Vector3().fromArray(w.n),t=new THREE.Vector3().fromArray(w.t);o.quaternion.setFromRotationMatrix(mx.makeBasis(t,v.crossVectors(n,t),n));o.add(new THREE.Mesh(geo[wi%3].fibres,m));if(dx)q.addScaledVector(t,dx*w.r[0]*.42).addScaledVector(v,dx*w.r[1]*.12);o.position.copy(q).applyMatrix4(inv[b]);o.visible=false;bones[b].add(o);return{o,w,s:0,v:0,r:dx?[w.r[0]*.62,w.r[1]*(dx>0?1.02:.88)]:w.r}});
-  const now4=[0,0,0,0],at4=w=>w.side.reduce((t,k,i)=>t+k*now4[i],0);for(const w of wounds)w.was=0;
-  return{uniforms:u,tufts,wounds,cotton:m,scrap:cottonGeo(7,true),
+    const turn=new THREE.Quaternion(),n=new THREE.Vector3().fromArray(w.n),t=new THREE.Vector3().fromArray(w.t);turn.setFromRotationMatrix(mx.makeBasis(t,v.crossVectors(n,t),n));if(dx)q.addScaledVector(t,dx*w.r[0]*.42).addScaledVector(v,dx*w.r[1]*.12);return{wn,b,turn,pos:q.clone().applyMatrix4(inv[b]),r:dx?[w.r[0]*.62,w.r[1]*(dx>0?1.02:.88)]:w.r}});
+  const tufts=spots.map((p,i)=>{const o=new THREE.Mesh(geo[i%3].lumps,m);o.add(new THREE.Mesh(geo[i%3].fibres,m));o.position.copy(p.pos);o.quaternion.copy(p.turn);o.visible=false;bones[p.b].add(o);return{o,w:wounds[p.wn],s:0,v:0,r:p.r}});
+  const now4=[0,0,0,0],at4=w=>w.side.reduce((t,k,i)=>t+k*now4[i],0);
+  return{uniforms:u,tufts,wounds,cotton:m,hot,geo,
+    lit(on){if(on===isHot)return;isHot=on;for(const t of tufts)t.o.material=t.o.children[0].material=on?hot:m},
+    puffSpan,spots,data:{map,color,side,wounds,gamma},scrap:kin?kin.scrap:cottonGeo(7,true),
     /* fewer layers when small on screen; 1 is all of them */
     detail(k){const n=Math.max(2,Math.round(clamp01(k)*PUFF));puffSpan.value=PUFF/n;for(const g of geo)g.lumps.instanceCount=n},
     /* clean at once, for a new match */
-    reset(){now4.fill(0);u.dmgSide.value.set(0,0,0,0);for(const w of wounds)w.was=0;for(const t of tufts){t.s=t.v=0;t.o.visible=false}},
+    reset(){this.lit(false);now4.fill(0);u.dmgSide.value.set(0,0,0,0);for(const w of wounds)w.was=0;for(const t of tufts){t.s=t.v=0;t.o.visible=false}},
     /* levels now on [front, back, left, right], and on the worst side */
     sides:now4,top:()=>Math.max(...now4),
     /* ease towards the damage a on [front, back, left, right], which adds up to 1 at most. Returns the rips that burst open just now */

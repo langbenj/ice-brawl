@@ -44,7 +44,7 @@ function skirts(){const v=[],w=i=>cell[i]===2?1:0,N=ICE.nx,T=[,[[3,0]],[[0,1]],[
 /* skate marks and items that were on the lost ice */
 function clearOver(){for(let i=0;i<MK;i++){const o=i*6;if(wet((mkP[o]+mkP[o+3])/2,(mkP[o+2]+mkP[o+5])/2))mkP.fill(0,o,o+6)}mkG.attributes.position.needsUpdate=true}
 function ignite(S){S.fire=FIRE;S.lit=(S.lit||0)+1;S.wade=WADE;S.cutX=null;S.cutD=(S.cutD||0)+9;say(S===G.P?'Flaming skates! Cut out the ice':'They have fire boots! Keep moving',1.6);G.cheer=1.3;shock(S.x,S.z,2,ORANGE);burst(S.x,.3,S.z,16,5,0xff8a1e);snd(220,.7,.3,1);snd(900,.5,.2,1);rumble(.6,250);
-  if(!S.flames){S.flames=[];for(const L of[S.LL,S.LR])for(const[dx,dz,h,c]of[[0,-.3,.75,0xff5a0a],[0,0,.55,0xff8a1e],[0,.25,.45,0xffd23f],[.13,-.12,.5,0xffb32e],[-.13,-.12,.5,0xffb32e]]){const f=new THREE.Mesh(new THREE.ConeGeometry(.13,h,5),new THREE.MeshBasicMaterial({color:c}));f.position.set(dx,-.62,dz);L.add(f);S.flames.push(f)}}}
+  if(!S.flames){S.flames=[];for(const L of[S.LL,S.LR])for(const[dx,dz,h,c]of[[0,-.3,.75,0xff5a0a],[0,0,.55,0xff8a1e],[0,.25,.45,0xffd23f],[.13,-.12,.5,0xffb32e],[-.13,-.12,.5,0xffb32e]]){const f=new THREE.Mesh(shape('Cone',.13,h,5),new THREE.MeshBasicMaterial({color:c}));f.position.set(dx,-.62,dz);L.add(f);S.flames.push(f)}}}
 function burn(S,dt){const over=wet(S.x,S.z);S.fire-=dt;
   /* never let the fire die over the water straight away: a moment to skate off it */
   if(S.fire<=0&&over&&S.wade>0){S.wade-=dt;S.fire=.01}

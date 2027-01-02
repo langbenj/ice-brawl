@@ -4,6 +4,7 @@ and skaters outside the arena (`ESCAPE`) are listed again at the end, and then t
 from playwright.sync_api import Error,sync_playwright
 from pathlib import Path
 import sys
+from chrome import launch
 ROOT=Path(__file__).resolve().parent.parent
 OUT=ROOT/'tests'/'shots';OUT.mkdir(exist_ok=True)
 PAD="""window.hush=f=>{const r=ren.render;ren.render=()=>{};try{f()}finally{ren.render=r}__game.frame(.001)};window.__p={connected:true,id:'Xbox (STANDARD GAMEPAD)',mapping:'standard',timestamp:1,axes:[0,0,0,0],buttons:Array.from({length:17},()=>({pressed:false,value:0}))};navigator.getGamepads=()=>window.__padOn?[window.__p]:[];"""
@@ -22,12 +23,12 @@ def run(name,g,js,checks,arg=None):
         if not good:fail(f'FAIL {name}: {what}')
     return o
 with sync_playwright() as p:
-    b=p.chromium.launch(args=['--use-gl=swiftshader','--enable-webgl','--ignore-gpu-blocklist'])
+    b=launch(p)
     def page(w,h,touch=False):
         c=b.new_context(viewport={'width':w,'height':h},has_touch=touch,is_mobile=touch)
         g=c.new_page();g.on('pageerror',lambda e:fail(f'ERR {e}'));g.on('console',lambda m:fail(f'ERR {m.text[:400]}') if m.type=='error' and 'ERR_FAILED' not in m.text else None);g.add_init_script(PAD)
         g.route('**/fonts.g*/**',lambda r:r.abort())
-        g.goto((ROOT/'index.html').as_uri());g.evaluate('window.__manual=true');return g
+        g.goto((ROOT/'index.html').as_uri());g.evaluate('window.__manual=true');g.evaluate('foeReady');return g
     g=page(1280,720)
     run('moves',g,"""()=>{const o={},X=__game,G=X.G,f=n=>{for(let i=0;i<n;i++)X.frame(1/60,false)},P=__p;
     const btn=(i,v)=>{P.buttons[i]={pressed:v,value:+v}};
