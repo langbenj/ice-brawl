@@ -36,7 +36,7 @@ with sync_playwright() as p:
     P.axes[0]=1;f(60);o.speed1s=Math.hypot(G.P.vx,G.P.vz);P.axes[0]=0;f(60);o.glideAfter1s=Math.hypot(G.P.vx,G.P.vz);
     // each move on a dummy, from practice
     X.T.god=true;
-    const test=(name,input,sp,dist)=>{G.foes.forEach(e=>{e.x=-15;e.z=8});const e=G.foes.find(e=>!e.dead&&e.kind==='grunt');if(!e)return 'none';Object.assign(e,{x:0,z:0,vx:0,vz:0,hp:55,st:'free',t:0,inv:0,brace:0,atkT:99,hunt:false});Object.assign(G.P,{x:-dist,z:0,y:0,vx:sp,vz:0,vy:0,st:'free',t:0,cd:0,f:Math.PI/2,inv:0});input(1);f(2);input(0);let s=[];for(let i=0;i<100;i++){f(1);if(e.hp<55&&!s.length)s=[i,55-e.hp,e.st]}f(20);return s};
+    const test=(name,input,sp,dist)=>{/* no gifts from the crowd: a whistle would send the dog after the dummy */clearItems();G.buzz=0;G.foes.forEach(e=>{e.x=-15;e.z=8});const e=G.foes.find(e=>!e.dead&&e.kind==='grunt');if(!e)return 'none';Object.assign(e,{x:0,z:0,vx:0,vz:0,hp:55,st:'free',t:0,inv:0,brace:0,atkT:99,hunt:false});Object.assign(G.P,{x:-dist,z:0,y:0,vx:sp,vz:0,vy:0,st:'free',t:0,cd:0,f:Math.PI/2,inv:0});input(1);f(2);input(0);let s=[];for(let i=0;i<100;i++){f(1);if(e.hp<55&&!s.length)s=[i,55-e.hp,e.st]}f(20);return s};
     __game.T.aggro=.2;
     const S=(x,y)=>v=>{P.axes[2]=v*x;P.axes[3]=v*y};const B=i=>v=>btn(i,!!v);
     G.practice=true;
@@ -125,15 +125,15 @@ with sync_playwright() as p:
      const go=(k,mid)=>{document.getElementById('prB').click();f(200);clearItems();freeze();X.T.god=false;G.practice=false;G.stop=G.slow=0;G.foes.splice(1).forEach(drop);const e=G.foes[0],P=G.P;setS(e,'free',0);setS(P,'free',0);Object.assign(e,{x:7,z:0,vx:0,vz:0,inv:0,hp:e.K.hp*.5,atkT:99});Object.assign(P,{x:0,z:0,y:0,vy:0,vx:0,vz:0,inv:0,hp:100,brace:0});
        tossItem(k,5.4,1);Object.assign(items[0],{x:5.4,y:0,z:1,vx:0,vz:0,vy:0,down:true});let got=0,used=0,h0=e.hp;for(let i=0;i<420;i++){P.x=P.z=P.vx=P.vz=0;e.atkT=99;if(e.item||e.fire>0||!items.length&&!shots.length)got=1;if(mid)mid(e,P,i);X.frame(1/60,false);if(got&&!e.item&&!(e.fire>0)){used=1;if(!shots.length&&i>60&&e.st==='free')break}}return[got,used,100-P.hp,+(e.hp-h0).toFixed(0),e.dead,P.dead]};
      o.order='picked up, used, player hurt, thrower health change, thrower dead, player dead';for(const k of ['boot','fish','cracker','cocoa','wax','bell'])o[k]=go(k);o.fireStandingStill=go('flame');
-     /* block just before it lands */
-     o.returned=go('boot',(e,P)=>{const q=shots[0];if(q&&q.by!==P&&Math.hypot(q.x,q.z)<3.5&&!o.b){o.b=1;dispatchEvent(new KeyboardEvent('keydown',{code:'KeyL'}))}});delete o.b;dispatchEvent(new KeyboardEvent('keyup',{code:'KeyL'}));
+     /* block just before it lands; the opponent may bat it back once more, so look at the first return */
+     o.returned=go('boot',(e,P)=>{const q=shots[0];if(q&&q.by===P)o.returnedAtHealth??=P.hp;if(q&&q.by!==P&&Math.hypot(q.x,q.z)<3.5&&!o.b){o.b=1;dispatchEvent(new KeyboardEvent('keydown',{code:'KeyL'}))}});delete o.b;dispatchEvent(new KeyboardEvent('keyup',{code:'KeyL'}));
      const r=go('cracker',(e,P,i)=>{if(e.item&&!o.hit){o.hit=1;e.inv=0;hurt(e,5,1,0,3,{src:P,kind:'check',down:true})}if(o.hit&&!e.item&&o.dropped==null)o.dropped=items.length});delete o.hit;
      /* the player loses an item to a clean hit, keeps it behind a block, and can have a throw sent back */
      const pl=(br)=>{document.getElementById('prB').click();f(200);clearItems();const P=G.P,e=G.foes[0];setS(P,'free',0);P.inv=0;P.item={k:'boot',g:model('boot')};P.brace=br;hurt(P,8,1,0,4,{src:e,kind:'spin'});return!!P.item};o.keepsItem={cleanHit:pl(0),blocked:pl(.5)};
      let sent=0,hitMe=0;for(let n=0;n<40;n++){document.getElementById('prB').click();if(!n)f(200);else{G.next=0;spawn(['grunt'])}clearItems();G.practice=false;G.foes.splice(1).forEach(drop);const e=G.foes[0],P=G.P;setS(e,'free',0);setS(P,'free',0);Object.assign(e,{x:6,z:0,vx:0,vz:0,inv:0,atkT:99,leap:false});Object.assign(P,{x:0,z:0,y:0,vx:0,vz:0,inv:0,hp:100});P.item={k:'boot',g:model('boot')};X.press('item',Math.PI/2);let b=0;for(let i=0;i<60;i++){e.atkT=99;X.frame(1/60,false);if(shots[0]&&shots[0].by===e)b=1}sent+=b;if(b&&P.hp<100)hitMe++}o.foesSentBack=sent+' of 40, hitting the player '+hitMe;
      return o}""",{
      'they pick up and use everything':lambda o:all(o[k][:2]==[1,1] for k in ['boot','fish','cracker','cocoa','wax','bell','fireStandingStill']),'their throws hurt':lambda o:all(o[k][2]>0 for k in ['boot','fish','cracker']),
-     'cocoa heals them':lambda o:o['cocoa'][3]>0,'a timed block returns a throw':lambda o:o['returned'][2]==0,'a clean hit disarms, a blocked one does not':lambda o:o['dropped']==1 and o['keepsItem']=={'cleanHit':False,'blocked':True},
+     'cocoa heals them':lambda o:o['cocoa'][3]>0,'a timed block returns a throw':lambda o:o['returnedAtHealth']==100,'a clean hit disarms, a blocked one does not':lambda o:o['dropped']==1 and o['keepsItem']=={'cleanHit':False,'blocked':True},
      'they return some throws':lambda o:0<int(o['foesSentBack'].split()[0])<40})
     run('critters',g,"""()=>{const X=__game,G=X.G,o={},f=n=>{for(let i=0;i<n;i++)X.frame(1/60,false)};X.setArena('pit');X.T.god=false;
      const set=()=>{document.getElementById('prB').click();f(200);clearItems();freeze();G.stop=G.slow=0;G.foes.forEach((e,i)=>{setS(e,'free',0);Object.assign(e,{x:5,z:-6+i*4,vx:0,vz:0,inv:0,atkT:99,hp:e.K.hp})});const P=G.P;setS(P,'free',0);Object.assign(P,{x:-3,z:0,y:0,vx:0,vz:0,inv:0,hp:100});return[P,[...G.foes]]};
