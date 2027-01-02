@@ -10,7 +10,7 @@ function hurt(v,dmg,dx,dz,kb,o={}){
   if(isP&&v.brace>0&&v.win>0&&o.kind!=='item'&&o.kind!=='dog'&&o.src&&o.src!==v&&o.src.st!=='free'){startCounter(v,o.src,o.kind);return false}
   if(v.brace>0&&!o.low&&(isP||!o.src?.supering)){
     dmg*=.25;kb*=.3;o.down=false;o.light=true}
-  if(o.src){dmg*=o.src.K.dmg||1;kb*=o.src.K.kb||1}
+  if(o.src){if(!isP||o.kind!=='item')dmg*=o.src.K.dmg||1;kb*=o.src.K.kb||1}
   const stg=v.K.stagger||1;kb*=stg;dmg=Math.round(dmg*(v===G.P?1:T.hit));if(isP&&T.god)dmg=0;
   if(v.cat&&dmg>0)hitSide(v,dx,dz,dmg/v.K.hp);
   v.hp-=dmg;v.flash=.12;kb/=v.K.mass;v.vx=v.vx*.3+dx*kb;v.vz=v.vz*.3+dz*kb;v.lastBy=o.src;v.lastKind=o.kind;v.shoved=1.2;
